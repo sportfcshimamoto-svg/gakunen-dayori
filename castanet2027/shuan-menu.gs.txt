@@ -17,8 +17,12 @@ var SHORT = { 国: '国語', 社: '社会', 算: '算数', 理: '理科', 生: '
 
 // ---------- メニュー・画面 ----------
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('週案').addItem('週のタブを作る', 'showSidebar').addSeparator()
-    .addItem('学校の設定をつなぐ（教務・原本で1回）', 'menuConnectSchool').addItem('はじめの設定を貼る（学校の設定がないとき）', 'menuSettei').addToUi();
+  var m = SpreadsheetApp.getUi().createMenu('週案').addItem('週のタブを作る', 'showSidebar');
+  // 学校の設定につながっていれば（原本でつないだもののコピー）、担任には「週のタブを作る」だけを見せる
+  var linked = false;
+  try { linked = !!schoolId_(); } catch (e) { linked = false; }
+  if (!linked) m.addSeparator().addItem('学校の設定をつなぐ（教務・原本で1回）', 'menuConnectSchool').addItem('はじめの設定を貼る（学校の設定がないとき）', 'menuSettei');
+  m.addToUi();
   // 「5年生の形にそろえる」は2027版でメニューから外した（みんな原本からコピーするため）。addOtoRenRows は残している
 }
 

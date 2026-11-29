@@ -12,7 +12,7 @@
  *   音・連：週案の宿題の下の「音」「連」の行。中身がある日だけ、連絡帳のその日に「音」「連」の行を作る（なければ行を作らない・消す）
  * ほかの見出しの行はさわらない。
  * 連絡帳の手入力が優先：週案が変わったマスだけ書き直す。連絡帳で手直ししたマスは、週案が変わってもそのまま残す
- * （週案の内容にもどすのは、メニュー「週案から自動入力」を押したときだけ）。
+ * （週案の内容にもどすのは、メニュー「週案の内容にもどす」を押したときだけ）。
  * 週案を直すとすぐ（週案の「編集」のしかけ）、ほかに10分ごとにも見る（週案のメニューでタブを作ったときなど）。
  * 週案と連絡帳のほかに、データを送ることはない。
  */
@@ -33,15 +33,25 @@ var MARU = ['', '①', '②', '③', '④', '⑤', '⑥'];
 
 // ---------- メニュー ----------
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('連絡帳')
-    .addItem('週案から自動入力', 'menuFill')
-    .addItem('週を選んでタブを作る', 'showSidebar')
-    .addSeparator()
-    .addItem('はじめに：週案をつなぐ', 'menuConnect')
-    .addItem('学校の設定をつなぐ（教務・原本で1回）', 'menuConnectSchool')
-    .addItem('はじめの設定を貼る（学校の設定がないとき）', 'menuSettei')
-    .addItem('設定（時間数・下校時刻・持ち物）', 'showSettings')
-    .addToUi();
+  var ui = SpreadsheetApp.getUi(), m = ui.createMenu('連絡帳');
+  // 週案につないだか（コピーしたばかりの連絡帳は、つないでいない＝前のファイルのIDが残っていても別のファイル）
+  var connected = false;
+  try {
+    var p = PropertiesService.getDocumentProperties();
+    connected = !!p.getProperty('shuanId') && p.getProperty('selfId') === SpreadsheetApp.getActiveSpreadsheet().getId();
+  } catch (e) { connected = false; }
+  // 学校の設定につながっていれば（原本でつないだもののコピー）、教務用の項目は見せない
+  var linked = false;
+  try { linked = !!schoolId_(); } catch (e) { linked = false; }
+  if (!connected) {   // つなぐ前：はじめにすることだけ
+    m.addItem('はじめに：週案をつなぐ', 'menuConnect');
+    if (!linked) m.addSeparator().addItem('学校の設定をつなぐ（教務・原本で1回）', 'menuConnectSchool').addItem('はじめの設定を貼る（学校の設定がないとき）', 'menuSettei');
+  } else {            // つないだ後：ふだん使うものだけ
+    // ふだんは週案を直すだけで連絡帳も直る（数秒）。メニューは、週案のファイルを作り直したときのものだけ
+    m.addItem('別の週案につなぎかえる（週案を作り直したときだけ）', 'menuConnect');
+    if (!linked) m.addItem('設定（時間数・下校時刻・持ち物）', 'showSettings').addItem('はじめの設定を貼る（学校の設定がないとき）', 'menuSettei');
+  }
+  m.addToUi();
 }
 
 /** メニュー：カスタネットの「はじめの設定」のページでコピーした設定コードの、連絡帳の設定（時間数・下校時刻・持ち物）を入れる */
@@ -74,6 +84,7 @@ function menuConnect() {
   props.setProperty('selfId', SpreadsheetApp.getActiveSpreadsheet().getId());
   installTriggers_(m[1]);
   settingsCache_ = null;
+  onOpen();   // メニューを「つないだ後」の形に
   var sr = schoolRules_();
   if (sr) {   // 学校の設定がつながっている：連絡帳の決まりは学校の設定から。すぐ書きはじめる
     var lock = LockService.getDocumentLock();
@@ -252,11 +263,20 @@ function saveSettings(x) {
 function menuFill() {
   var ui = SpreadsheetApp.getUi();
   if (!PropertiesService.getDocumentProperties().getProperty('shuanId')) { ui.alert('先に「連絡帳 → はじめに：週案をつなぐ」をしてください。'); return; }
-  var ok = ui.alert('週案から自動入力', '連絡帳で直接手入力した内容が、週案の内容にもどります。よろしいですか？\n（今週から先の週の「時」「し」「音」「連」と、決まった持ち物が対象です。先生が書き足した持ち物はそのままです）', ui.ButtonSet.OK_CANCEL);
+  var ok = ui.alert('週案の内容にもどす', '連絡帳で直接手入力した内容が、週案の内容にもどります。よろしいですか？\n（今週から先の週の「時」「し」「音」「連」と、決まった持ち物が対象です。先生が書き足した持ち物はそのままです）', ui.ButtonSet.OK_CANCEL);
   if (ok !== ui.Button.OK) return;
   var lock = LockService.getDocumentLock();
   lock.waitLock(30000);
   try { ui.alert(summary_(run_({ force: true }))); } finally { lock.releaseLock(); }
+}
+
+/** メニュー：10分待たずに、今すぐ週案に合わせる（新しい週のタブも作る。連絡帳で手直しした分はそのまま） */
+function menuSyncNow() {
+  var ui = SpreadsheetApp.getUi();
+  if (!PropertiesService.getDocumentProperties().getProperty('shuanId')) { ui.alert('先に「連絡帳 → はじめに：週案をつなぐ」をしてください。'); return; }
+  var lock = LockService.getDocumentLock();
+  lock.waitLock(30000);
+  try { ui.alert('今すぐ週案を反映する', summary_(run_({ editedName: null, mondays: null, force: false, now: true })), ui.ButtonSet.OK); } finally { lock.releaseLock(); }
 }
 
 function summary_(r) {
@@ -323,7 +343,7 @@ function run_(opt) {
   var ctx = { shuan: shuan, byMon: byMon, cache: {}, templates: null };
   var rk = renrakuWeeks_(ss);
   var res = { made: [], cells: 0, notes: [] };
-  var all = !!(opt.force || opt.editedName || opt.mondays);
+  var all = !!(opt.force || opt.editedName || opt.mondays || opt.now);   // now：今すぐ反映（先の週も全部見比べる）
   targets.forEach(function (mon) {
     var sh = rk[mon], made = false;
     if (!sh) {
@@ -593,7 +613,7 @@ function syncSheet_(sh, mon, ctx, force) {
         var now = String(at_(vals, k.textCol, r) || '');
         var next = now;
         // 連絡帳で手入力したマス（前に自動で書いた文から変わっている）は、いつも手入力のまま。
-        // 週案の内容にもどすのは、メニュー「週案から自動入力」（force）のときだけ
+        // 週案の内容にもどすのは、メニュー「週案の内容にもどす」（force）のときだけ
         var edited = last !== undefined && clean_(now) !== clean_(last);
         if (kind === '持') {
           var items = splitItems_(now), lastItems = splitItems_(last || '');
@@ -621,7 +641,7 @@ function syncSheet_(sh, mon, ctx, force) {
 
 /** 「音」「連」の行：週案に中身がある日（どれかの組）だけ、連絡帳のその日に行を作る。いらなくなったら消す。
  *  1日の行は左右の組で共通なので、行の数は組のうちいちばん多いほうに合わせ、ほかの組は下を空ける。
- *  手入力した「音」「連」（前に自動で書いた文とちがう）は、週案が空でも残す（メニュー「週案から自動入力」のときは週案どおり）。
+ *  手入力した「音」「連」（前に自動で書いた文とちがう）は、週案が空でも残す（メニュー「週案の内容にもどす」のときは週案どおり）。
  *  過ぎた日・休みの日・見出しに知らない言葉がある日は、さわらない。変えた日の数を返す */
 function syncExtraRows_(sh, mon, ctx, memo, today, force) {
   var n = 0;
