@@ -120,7 +120,23 @@ export async function parseSchool(bytes) {
     let maxC = 0; const rowsNo = [...sh.rows.keys()].sort((a, b) => a - b);
     for (const r of rowsNo) for (const k of sh.rows.get(r).keys()) maxC = Math.max(maxC, colIndex(k));
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const html = '<table>' + rowsNo.map((r) => '<tr>' + Array.from({ length: maxC }, (_, i) => `<td>${esc(sh.rows.get(r).get(letters(i + 1)) ?? '').replace(/\n/g, '<br>')}</td>`).join('') + '</tr>').join('') + '</table>';
+    // Wordの表をそのまま貼ると、月の見出しのない列（結合の名残り）に文字が入ることがある → となりの空いた月の列へ動かす
+    const g2 = rowsNo.map((r) => Array.from({ length: maxC }, (_, i) => sh.rows.get(r).get(letters(i + 1)) ?? ''));
+    const isMonth = (v) => /^[0-9０-９]{1,2}\s*月$/.test(norm(v));
+    const hi = g2.findIndex((row) => row.filter(isMonth).length >= 6);
+    if (hi >= 0) {
+      const head = g2[hi], first = head.findIndex(isMonth), last = head.length - 1 - [...head].reverse().findIndex(isMonth);
+      for (let ci = first + 1; ci < last; ci++) {
+        if (norm(head[ci])) continue;
+        for (let ri = hi + 1; ri < g2.length; ri++) {
+          const row = g2[ri];
+          if (!norm(row[ci])) continue;
+          const to = isMonth(head[ci + 1]) && !norm(row[ci + 1]) ? ci + 1 : isMonth(head[ci - 1]) && !norm(row[ci - 1]) ? ci - 1 : -1;
+          if (to >= 0) { row[to] = row[ci]; row[ci] = ''; }
+        }
+      }
+    }
+    const html = '<table>' + g2.map((row) => '<tr>' + row.map((v) => `<td>${esc(v).replace(/\n/g, '<br>')}</td>`).join('') + '</tr>').join('') + '</table>';
     try {
       const res = extractCurriculumHtml(html);
       if (res.subjects.length) out.curricula[m[1]] = res;

@@ -35,7 +35,7 @@ async function check() {
     <tr><th>長い休み</th><td>${s.holidays.map((h) => `${esc(h.name)} ${md(h.from)}〜${md(h.to)}`).join('　') || '<span class="ng">まだです</span>'}</td></tr>
     <tr><th>時間割</th><td><ul style="margin:0;padding-left:1.2em">${tt || '<li class="ng">まだです</li>'}</ul></td></tr>
     <tr><th>連絡帳の決まり</th><td>${grades.map((g) => `${g}年 ${s.grades[g] ? '✓' : '—'}`).join('　')}</td></tr>
-    <tr><th>カリキュラム</th><td>${grades.map((g) => `${g}年 ${s.curricula[g] ? '✓' : '—'}`).join('　')}<br><span class="help">「—」の学年は、先生が自分で貼ります</span></td></tr>
+    <tr><th>カリキュラム</th><td>${grades.map((g) => `${g}年 ${s.curricula[g] ? '✓' : '—'}`).join('　')}<br><span class="help">「—」の学年は、まだ貼っていません（「○年カリキュラム」のタブの A1 に貼ります）</span></td></tr>
   </table>` + s.warnings.map((w) => `<p class="ng">${esc(w)}</p>`).join('');
   const link = new URL('settei.html', location.href); link.hash = 'school=' + id;
   $('send').value = link.href;

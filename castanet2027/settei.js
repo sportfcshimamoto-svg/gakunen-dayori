@@ -248,9 +248,12 @@ function applySchool() {
     const c = school.curricula[g];
     if (c) {
       const all = loadCur(), old = all[g];
-      // 学校の設定から入れたものは置きかえる（学年だよりの⑥で直していたら、そのまま）。先生が自分で貼ったものは置きかえない
-      const edited = old && old.name === '学校の設定' && JSON.stringify(old.subjects.map((x) => x.months)) !== JSON.stringify(old.subjects.map((x) => x.orig));
-      if (!old || (old.name === '学校の設定' && !edited)) {
+      // 学校の設定のカリキュラムを優先（前の年のもの・先生が自分で貼ったものは置きかえる）。
+      // ただし、今年度に学校の設定から入れて、学年だよりの⑥で直したものはそのまま
+      const fy = (iso) => { const [y, m] = String(iso || '').split('-').map(Number); return m >= 4 ? y : y - 1; };
+      const edited = old && old.name === '学校の設定' && fy(old.importedAt) === fy(todayIso())
+        && JSON.stringify(old.subjects.map((x) => x.months)) !== JSON.stringify(old.subjects.map((x) => x.orig));
+      if (!edited) {
         all[g] = { name: '学校の設定', sample: false, importedAt: todayIso(), warnings: c.warnings,
           subjects: c.subjects.map((x) => ({ label: x.label, months: structuredClone(x.months), orig: structuredClone(x.months) })) };
         try { localStorage.setItem(CUR_KEY, JSON.stringify(all)); } catch { /* なし */ }
