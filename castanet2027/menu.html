@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 通信の制限：このページの素材以外には接続できないようにする -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#f5f1e8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>週案自動入力</title>
+<link rel="stylesheet" href="jisu.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brandrow">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16.5" cy="22.5" rx="13" ry="5" fill="#162b47"/><ellipse cx="16.5" cy="21" rx="13" ry="5" fill="#1f3a5f"/><g transform="rotate(-16 4 18)"><ellipse cx="16.5" cy="17" rx="13" ry="5" fill="#a23f23"/><ellipse cx="16.5" cy="15.5" rx="13" ry="5" fill="#c4502f"/></g><rect x="2" y="13" width="4.4" height="12" rx="2.2" fill="none" stroke="#1d2430" stroke-width="1.6"/></svg>
+    <span class="brand">CASTANET<span class="year">2027</span><span class="ver">1.00</span></span>
+  </div>
+  <nav class="pages"><a class="home" href="./"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="6" height="7.5" rx="1.6"/><rect x="9.5" y="1.5" width="5" height="4" rx="1.4"/><rect x="9.5" y="7.5" width="5" height="7" rx="1.4"/><rect x="1.5" y="11" width="6" height="3.5" rx="1.4"/></svg>トップ</a><a href="settei.html">はじめの設定</a><a class="on" href="menu.html">週案自動入力</a><a href="renrakucho.html">連絡帳自動入力</a><a href="dayori.html">学年だより作成</a><a href="jisu.html">授業時数算出シート自動入力</a><a href="kyomu.html">教務用</a></nav>
+  <p class="lead">週案（Googleスプレッドシート）に「週案 → 週のタブを作る」のメニューを入れます。入れるのは1回だけ。そのあとは週案の中だけでタブが作れます。</p>
+</header>
+<main>
+  <section class="step genpon">
+    <h2><span class="num">★</span>週案の原本をもらう（どの学年もこれを使います）</h2>
+    <p>5年生の形の週案を、みんな同じ原本から使います。ボタンを押すと、自分のGoogleドライブに週案のコピーができます。</p>
+    <div class="row"><a class="btn primary genpon-link" href="https://docs.google.com/spreadsheets/d/1XfJo83STM8VIpnBJ2wmzNmyU6_0LnXc8r50TiFJxEWw/copy" target="_blank" rel="noopener" data-what="週案">週案の原本をコピーする</a></div>
+    <p class="help">原本には「週案」のメニューと、宿題・音・連の行がもう入っています。コピーしたら、下の1〜3はしなくてよいです（はじめの1回だけ、メニューを動かすと許可を聞かれます）。</p>
+  </section>
+  <section class="step genpon" id="settei-box" data-for="週案"></section>
+  <section class="step">
+    <h2><span class="num">1</span>プログラムをコピーする</h2>
+    <div class="row"><button id="copy" class="primary" disabled>読み込み中…</button><span id="msg" class="help"></span></div>
+  </section>
+  <section class="step">
+    <h2><span class="num">2</span>週案に貼る</h2>
+    <ol>
+      <li>週案を開き、上のメニューの「<b>拡張機能</b>」→「<b>Apps Script</b>」を押す（新しいタブが開く）</li>
+      <li>真ん中の <code>function myFunction() { }</code> をクリックし、<b>Ctrl + A</b> → <b>Delete</b> で消す</li>
+      <li><b>Ctrl + V</b> で貼り、上の 💾（保存）を押す</li>
+    </ol>
+  </section>
+  <section class="step">
+    <h2><span class="num">3</span>はじめの1回だけ、動かして許可する</h2>
+    <ol>
+      <li>Apps Script の画面の上で、「▶ 実行」の右の欄を「<b>onOpen</b>」にして「<b>▶ 実行</b>」を押す</li>
+      <li>「承認が必要です」と出たら「権限を確認」→ 自分のアカウント →（「確認されていません」と出たら「詳細」→「移動」）→「許可」</li>
+      <li>週案のタブにもどると、上のメニューに「<b>週案</b>」が出ます</li>
+    </ol>
+    <p class="help">「承認」のところで止められて進めないときは、学校のアカウントでは使えません。</p>
+  </section>
+  <section class="step">
+    <h2><span class="num">4</span>週案を使う</h2>
+    <p>週案のメニュー「<b>週案</b>」→「<b>週のタブを作る</b>」。右に出るパネルで、① <b>学年を選ぶ</b>（はじめの1回だけ） ② 期間を選ぶ →「週のタブを作る」。</p>
+    <p class="help"><b>学校の設定につながった原本</b>なら、時間割は教務の「学校の設定」から入ります。週ごとに、その週の期間の時間割（前期・プール・後期など）を使い、夏休みなどの長い休みの週は作りません。教務がプールや後期の時間割を足すと、次に「週のタブを作る」を押したときから入ります（先生は何もしなくてよい）。</p>
+    <p class="help">学校の設定につながっていない週案では、①に組ごとに時間割を貼ります（プール・後期など時間割が変わるときは、ここに貼りなおします）。</p>
+    <p class="help">原本の右に「A週（前期）」「B週（前期）」のような、ふだんの時間割のタブができます。連絡帳が「水曜通り」のように書くときに使うので、消さないでください。プールのあと前期にもどるときは、前期のタブがそのまま使われます（学校の設定がないときは、パネルの「この時間割」で前期・プール・運動会・後期を選びます）。</p>
+  </section>
+</main>
+<script src="settei-status.js"></script>
+<script src="menu.js"></script>
+</body>
+</html>

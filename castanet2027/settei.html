@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 通信の制限：このページの素材と、行事予定のGoogleスプレッドシート（読めるか確かめるだけ）以外には接続できないようにする -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://docs.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#f5f1e8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>はじめの設定</title>
+<link rel="stylesheet" href="jisu.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brandrow">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16.5" cy="22.5" rx="13" ry="5" fill="#162b47"/><ellipse cx="16.5" cy="21" rx="13" ry="5" fill="#1f3a5f"/><g transform="rotate(-16 4 18)"><ellipse cx="16.5" cy="17" rx="13" ry="5" fill="#a23f23"/><ellipse cx="16.5" cy="15.5" rx="13" ry="5" fill="#c4502f"/></g><rect x="2" y="13" width="4.4" height="12" rx="2.2" fill="none" stroke="#1d2430" stroke-width="1.6"/></svg>
+    <span class="brand">CASTANET<span class="year">2027</span><span class="ver">1.00</span></span>
+  </div>
+  <nav class="pages"><a class="home" href="./"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="6" height="7.5" rx="1.6"/><rect x="9.5" y="1.5" width="5" height="4" rx="1.4"/><rect x="9.5" y="7.5" width="5" height="7" rx="1.4"/><rect x="1.5" y="11" width="6" height="3.5" rx="1.4"/></svg>トップ</a><a class="on" href="settei.html">はじめの設定</a><a href="menu.html">週案自動入力</a><a href="renrakucho.html">連絡帳自動入力</a><a href="dayori.html">学年だより作成</a><a href="jisu.html">授業時数算出シート自動入力</a><a href="kyomu.html">教務用</a></nav>
+  <p class="lead">年度はじめに1回。教務から届いたリンクを押して開き、学年と組を選ぶだけです。入れた内容はこのパソコンのブラウザに覚え、週案・連絡帳・学年だよりで使います。</p>
+</header>
+<main id="settei">
+  <section class="step school-box">
+    <h2><span class="num">★</span>学校の設定<span class="mark-ok" id="ok-school"></span></h2>
+    <div id="school-state"><p class="help">読んでいます…</p></div>
+    <details id="school-paste">
+      <summary class="help">リンクを押さずに開いたとき（学校の設定のリンクを貼る）</summary>
+      <div class="row" style="margin-top:6px"><input id="school-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:1;min-width:16em;padding:6px 8px;font-size:14px"><button id="school-read">読む</button></div>
+    </details>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">1</span>学年・組を選ぶ<span class="mark-ok" id="ok-basic"></span></h2>
+    <div class="row">
+      <label><select id="grade"><option value="">選ぶ</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select> 年</label>
+      <label id="my-wrap"><select id="myclass"><option value="">選ぶ</option></select> 組</label>
+      <label id="classes-wrap">学年は <select id="classes"><option value="">選ぶ</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select> クラス</label>
+    </div>
+    <p class="help" id="basic-help">学年だよりの学年も、この学年にそろえます。</p>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">2</span>時間割<span class="mark-ok" id="ok-tt"></span></h2>
+    <div id="auto-tt" class="auto"></div>
+    <details id="man-tt" class="manual" open>
+      <summary class="help">手で貼る</summary>
+      <p>教務からもらった時間割のスプレッドシートを開き、組ごとに「月 火 水 木 金」の見出しから6校時まで（左の「1」「2」…の列もいっしょに）なぞって Ctrl＋C でコピーし、下の欄に Ctrl＋V で貼ります。</p>
+      <div id="tt-area" class="two"><p class="help">先に1でクラスの数を選んでください。</p></div>
+    </details>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">3</span>年間行事予定<span class="mark-ok" id="ok-events"></span></h2>
+    <div id="auto-events" class="auto"></div>
+    <details id="man-events" class="manual" open>
+      <summary class="help">手で入れる</summary>
+      <p>年間行事予定のGoogleスプレッドシートの共有リンクを貼って「確かめて覚える」を押します。学年だよりの「② 行事予定」で、ボタンを押すだけで読み込めるようになります。</p>
+      <div class="row"><input id="sheet" type="url" placeholder="https://docs.google.com/spreadsheets/d/…"><button id="sheet-check">確かめて覚える</button></div>
+      <p id="sheet-msg" class="help"></p>
+      <p class="help">共有の設定を「リンクを知っている全員」にしてください。</p>
+    </details>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">4</span>教科カリキュラム<span class="mark-ok" id="ok-cur"></span></h2>
+    <div id="auto-cur" class="auto"></div>
+    <details id="man-cur" class="manual" open>
+      <summary class="help">手で貼る</summary>
+      <p>カリキュラム（WordやGoogleドキュメント）を開き、表の全体（「４月、５月…」の見出しの行も）をなぞって選んで Ctrl＋C でコピーし、下の欄をクリックして Ctrl＋V で貼ります。2ページにわたる表も、まとめて選んでください。</p>
+      <div id="cur-paste" class="paste-zone" tabindex="0" contenteditable="true" aria-label="カリキュラムの表を貼る欄">ここをクリックして Ctrl＋V で貼る</div>
+      <p class="help">学年だよりの「⑥ カリキュラム」に入ります（学年ごと）。「③ 学習予定」で、その月の分をボタンで入れられます。</p>
+    </details>
+    <p id="cur-msg" class="help"></p>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">5</span>連絡帳の決まり<span class="mark-ok" id="ok-renraku"></span></h2>
+    <div id="auto-renraku" class="auto"></div>
+    <details id="man-renraku" class="manual" open>
+      <summary class="help">手で入れる</summary>
+      <h3 class="sub">ふだんの時間数</h3>
+      <p class="help">これより早く終わる日だけ、連絡帳に下校時刻を書きます。</p>
+      <div class="row" id="normal"></div>
+      <h3 class="sub">下校時刻</h3>
+      <p class="help">○時間目までの日の下校時刻。使わないところは空のままで。</p>
+      <table class="form" id="geko"></table>
+      <h3 class="sub">持ち物</h3>
+      <p class="help">次の日にこの教科があるとき、連絡帳の「持」に書きます。</p>
+      <table class="form" id="items"></table>
+      <p class="help">次の日が次の週（金曜など）のとき： <input type="text" id="mondaySet"></p>
+      <div class="row"><button id="renraku-save" class="primary">連絡帳の決まりを保存</button><span id="renraku-msg" class="help"></span></div>
+    </details>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">6</span>デスクトップにフォルダを作る</h2>
+    <p>学年だよりの写真とイラストを入れておくフォルダを、自分で作ります（1回だけ）。</p>
+    <ol>
+      <li>デスクトップの何もないところを右クリック →「<b>新規作成</b>」→「<b>フォルダー</b>」で、名前を「<b>カスタネット2027</b>」にする</li>
+      <li>「カスタネット2027」を開き、同じようにして「<b>学年だより写真</b>」と「<b>学年だよりイラスト</b>」の2つのフォルダを作る</li>
+      <li>学年だよりで「フォルダを選ぶ（最初の1回）」を押したとき、このフォルダを選ぶ</li>
+    </ol>
+<pre class="folders">デスクトップ
+└ カスタネット2027
+　 ├ 学年だより写真
+　 └ 学年だよりイラスト</pre>
+    <p class="help">名前が少しちがっても（「学年だより用写真」など）、選んだフォルダを読むのでだいじょうぶです。写真は中に行事の名前のフォルダ（「林間」など）、イラストは中に「12月」などの月のフォルダを作って入れます。</p>
+  </section>
+
+  <section class="step genpon">
+    <h2><span class="num">7</span>週案・連絡帳</h2>
+    <div id="code-auto"></div>
+    <details id="code-man" class="manual">
+      <summary class="help">原本が学校の設定につながっていないとき（設定コードを貼る）</summary>
+      <p>ここで入れた時間割と連絡帳の決まりは、「設定コード」をコピーして、週案・連絡帳のメニュー「<b>はじめの設定を貼る</b>」で貼ると入ります（1回だけ。設定を直したら、もう一度）。</p>
+      <div class="row"><button id="code-copy" class="primary">設定コードをコピー</button><span id="code-msg" class="help"></span></div>
+      <ol>
+        <li>週案を開き、メニュー「<b>週案</b>」→「<b>はじめの設定を貼る</b>」→ <b>Ctrl + V</b> →「OK」</li>
+        <li>連絡帳を開き、メニュー「<b>連絡帳</b>」→「<b>はじめの設定を貼る</b>」→ <b>Ctrl + V</b> →「OK」</li>
+      </ol>
+    </details>
+  </section>
+</main>
+<script src="settei-status.js"></script>
+<script type="module" src="settei.js"></script>
+</body>
+</html>

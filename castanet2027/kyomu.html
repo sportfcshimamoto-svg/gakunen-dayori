@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 通信の制限：このページの素材と、学校の設定のGoogleスプレッドシート（読むだけ）以外には接続できないようにする -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://docs.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#f5f1e8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>教務用（設定）</title>
+<link rel="stylesheet" href="jisu.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brandrow">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16.5" cy="22.5" rx="13" ry="5" fill="#162b47"/><ellipse cx="16.5" cy="21" rx="13" ry="5" fill="#1f3a5f"/><g transform="rotate(-16 4 18)"><ellipse cx="16.5" cy="17" rx="13" ry="5" fill="#a23f23"/><ellipse cx="16.5" cy="15.5" rx="13" ry="5" fill="#c4502f"/></g><rect x="2" y="13" width="4.4" height="12" rx="2.2" fill="none" stroke="#1d2430" stroke-width="1.6"/></svg>
+    <span class="brand">CASTANET<span class="year">2027</span><span class="ver">1.00</span></span>
+  </div>
+  <nav class="pages"><a class="home" href="./"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="6" height="7.5" rx="1.6"/><rect x="9.5" y="1.5" width="5" height="4" rx="1.4"/><rect x="9.5" y="7.5" width="5" height="7" rx="1.4"/><rect x="1.5" y="11" width="6" height="3.5" rx="1.4"/></svg>トップ</a><a href="settei.html">はじめの設定</a><a href="menu.html">週案自動入力</a><a href="renrakucho.html">連絡帳自動入力</a><a href="dayori.html">学年だより作成</a><a href="jisu.html">授業時数算出シート自動入力</a><a class="on" href="kyomu.html">教務用</a></nav>
+  <nav class="subpages"><a class="on" href="kyomu.html">設定</a><a href="jikanwari.html">イデア・スプレッドシート自動変換</a></nav>
+  <p class="lead"><b>このページは教務だけが使います。</b>教務が年度はじめに「学校の設定」のスプレッドシートを1つ作ります。担任の先生たちは、教務から届くリンクを押して、自分の学年・組を選ぶだけです（このページでは何もしません）。</p>
+</header>
+<main id="kyomu">
+  <section class="step">
+    <h2><span class="num">1</span>学校の設定のスプレッドシート</h2>
+    <p>教務が作った「学校の設定」のスプレッドシートを<b>そのまま直して使います</b>。コピーは作りません。<br>
+    直しても<b>リンクは変わらない</b>ので、担任の先生に送りなおす必要はありません（先生たちのカスタネットは、次に開いたときに新しい中身を読みます）。来年度も同じスプレッドシートを直して使えます。</p>
+    <!-- 学校の設定のリンクを覚えていればボタンを出す（kyomu.js） -->
+    <div class="row genpon" id="open-row" hidden><a class="btn primary" id="open-school" href="#" target="_blank" rel="noopener">学校の設定のスプレッドシートを開く</a></div>
+    <p class="help" id="open-none">③で学校の設定のリンクを1回貼って「確かめる」を押すと、ここに「学校の設定のスプレッドシートを開く」ボタンが出ます（このパソコンが覚えます。リンクは公開ページには書きこみません）。</p>
+    <p class="help" id="open-after" hidden>直したあとは、③で「確かめる」を押すと中身の一覧が新しくなります。</p>
+    <p class="help">まだ学校の設定がないとき（はじめて作るとき）は、<a href="gakkou-settei.xlsx" download="学校の設定.xlsx">Excelの形</a>をGoogleドライブに入れて、「ファイル」→「Googleスプレッドシートとして保存」で作れます。</p>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">2</span>黄色のマスに書く</h2>
+    <table class="school-sum">
+      <tr><th>学校</th><td>学校名・年間行事予定のリンク・夏休み／冬休み／春休みの日にち</td></tr>
+      <tr><th>時間割（前期）</th><td>1行目に期間。3行目から全クラスの時間割（A列にクラス「5-1」、B列に担任、C列から月1〜金6）。<br><a href="jikanwari.html">イデア・スプレッドシート自動変換</a>の「<b>学校の設定用にコピー</b>」を <b>A3</b> に貼るだけです。</td></tr>
+      <tr><th>時間割（プール）など</th><td>プール・運動会・後期の時間割ができたら、「時間割（前期）」のタブをコピーして名前を「時間割（プール）」のように変え、期間と時間割を入れます。<b>先生たちは何もしなくても</b>、週案で次に「週のタブを作る」を押したときに入ります。</td></tr>
+      <tr><th>1年〜6年</th><td>連絡帳の決まり（ふだんの時間数・下校時刻・持ち物）。学年の先生に書いてもらってもかまいません。</td></tr>
+      <tr><th>5年カリキュラム など</th><td>なくてもかまいません。タブを足して「5年カリキュラム」という名前にし、カリキュラムの表（Word）を A1 に貼ると、学年だよりの「カリキュラム」に入ります。</td></tr>
+    </table>
+    <p class="help">子どもの名前など、個人の情報は書かないでください。</p>
+  </section>
+
+  <section class="step school-box">
+    <h2><span class="num">3</span>リンクを貼って確かめる<span class="mark-ok" id="ok-school"></span></h2>
+    <p>右上の「<b>共有</b>」で「<b>リンクを知っている全員</b>」（閲覧者）にしてから、リンクを貼って「確かめる」を押します。</p>
+    <div class="row"><input id="url" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:1;min-width:16em;padding:6px 8px;font-size:14px"><button id="check" class="primary">確かめる</button></div>
+    <p id="msg" class="help"></p>
+    <div id="sum"></div>
+  </section>
+
+  <section class="step off" id="s4">
+    <h2><span class="num">4</span>先生たちに送る</h2>
+    <p>このリンクを、学校のメールなどで先生たちに送ります。押すと「はじめの設定」が学校の設定つきで開き、先生は学年と組を選ぶだけです。</p>
+    <input id="send" class="sendlink" readonly>
+    <div class="row" style="margin-top:6px"><button id="copy-send" class="primary">リンクをコピー</button><button id="copy-mail">メールの文ごとコピー</button><span id="send-msg" class="help"></span></div>
+    <p class="help">このリンクは、カスタネットの公開ページには書きこみません。学校の中だけで渡してください。</p>
+  </section>
+
+  <section class="step off" id="s5">
+    <h2><span class="num">5</span>週案・連絡帳の原本につなぐ（1回だけ）</h2>
+    <p>原本に学校の設定をつないでおくと、原本をコピーした先生は時間割を貼らなくてよくなります（コピーにも、つないだことが残ります）。</p>
+    <ol>
+      <li>週案の原本を開き、メニュー「<b>週案</b>」→「<b>学校の設定をつなぐ</b>」→ 学校の設定のリンクを <b>Ctrl + V</b> →「OK」</li>
+      <li>連絡帳の原本も、メニュー「<b>連絡帳</b>」→「<b>学校の設定をつなぐ</b>」で同じようにする</li>
+    </ol>
+    <div class="row"><button id="copy-url">学校の設定のリンクをコピー</button><span id="url-msg" class="help"></span></div>
+  </section>
+</main>
+<script type="module" src="kyomu.js"></script>
+</body>
+</html>
