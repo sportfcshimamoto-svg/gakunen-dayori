@@ -1,5 +1,5 @@
 // 「学校の設定」（教務が作るGoogleスプレッドシート）を読む部品。教務用の設定のページと、はじめの設定のページで使う。
-// 形はひな形（gakkou-settei.xlsx。作り方 tools/make_school_template.py）と同じ。週案・連絡帳のプログラムにも同じ読み方がある。
+// 形は教務の「学校の設定」のGoogleスプレッドシート（使い方／学校／時間割（○○）／1年〜6年）と同じ。週案・連絡帳のプログラムにも同じ読み方がある。
 // スプレッドシートは export?format=xlsx で読む（共有は「リンクを知っている全員」）。読んだ中身はインターネットのほかの場所には送らない。
 import { readXlsx, colIndex } from '../lib/xlsx-reader.js';
 import { extractCurriculumHtml } from '../lib/curriculum-paste.js';
@@ -55,7 +55,7 @@ const tabName = (n) => norm(n).replace(/\s/g, '');
 export async function parseSchool(bytes) {
   const { sheets } = await readXlsx(bytes);
   const find = (name) => sheets.find((s) => tabName(s.name) === name);
-  const out = { name: '', eventsUrl: '', holidays: [], periods: [], grades: {}, curricula: {}, warnings: [] };
+  const out = { name: '', eventsUrl: '', holidays: [], geko: {}, periods: [], grades: {}, curricula: {}, warnings: [] };
 
   // 学校
   const sc = find('学校');
@@ -65,6 +65,7 @@ export async function parseSchool(bytes) {
       const a = cell(sc, r, 'A');
       if (a === '学校名') out.name = cell(sc, r, 'B');
       else if (/行事予定/.test(a)) out.eventsUrl = cell(sc, r, 'B');
+      else if (/^([1-6])時間目まで/.test(cell(sc, r, 'B')) && timeOf(sc.rows.get(r)?.get('C'))) out.geko[/^([1-6])/.exec(cell(sc, r, 'B'))[1]] = timeOf(sc.rows.get(r)?.get('C'));   // 下校時刻（全学年同じ）
       else if (/休み$/.test(a)) {
         const from = isoOf(sc.rows.get(r)?.get('B')), to = isoOf(sc.rows.get(r)?.get('C'));
         if (from && to) out.holidays.push({ name: a, from, to });
@@ -86,7 +87,7 @@ export async function parseSchool(bytes) {
       for (const [d, n] of SLOT_COLS) for (let i = 1; i <= n; i++, col++) { const v = cell(sh, r, col); grid[d][i] = v; if (v) any = true; }
       if (any) p.classes.push({ ...k, label: cell(sh, r, 'A'), teacher: cell(sh, r, 'B'), grid });
     }
-    if (!p.from) out.warnings.push(`「${sh.name}」の期間（B1）がまだです`);
+    if (!p.from && p.classes.length) out.warnings.push(`「${sh.name}」の期間（B1）がまだです`);   // 期間も時間割もないタブは、これから使うタブなので知らせない
     out.periods.push(p);
   }
   out.periods.sort((a, b) => (a.from || '9999').localeCompare(b.from || '9999'));
@@ -108,6 +109,7 @@ export async function parseSchool(bytes) {
       if (a && a !== '持ち物') inItems = false;
       if (inItems && b && c) R.items.push({ subject: b, item: c });
     }
+    if (!Object.keys(R.geko).length) R.geko = { ...out.geko };   // 学年のタブに下校時刻がなければ、学校タブの（全学年同じ）
     if (Object.keys(R.normal).length === 5) out.grades[g] = R;
   }
 

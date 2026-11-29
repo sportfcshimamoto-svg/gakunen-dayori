@@ -169,7 +169,7 @@ function gradePeriods_(sc, grade) {
 /** その週（月〜金）にかかる時間割。2つかかるときは、あとから始まるほう。おわりの日が空なら、次の時間割までずっと */
 function periodFor_(periods, monday) {
   var fri = addDays_(monday, 4), hit = null;
-  periods.forEach(function (p) { if (p.from <= fri && (!p.to || p.to >= monday)) hit = p; });
+  periods.forEach(function (p) { if (p.from && p.from <= fri && (!p.to || p.to >= monday)) hit = p; });   // 期間がまだのタブ（これから使う「時間割（プール）」など）は使わない
   return hit;
 }
 /** 月〜金がすべて長い休みに入る週なら、その休みの名前 */

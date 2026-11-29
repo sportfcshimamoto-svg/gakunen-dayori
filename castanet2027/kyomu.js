@@ -26,10 +26,12 @@ async function check() {
   $('msg').innerHTML = '<span class="ok">読めました。中身を確かめてください</span>';
   $('ok-school').textContent = '確かめずみ ✓';
   const grades = [1, 2, 3, 4, 5, 6];
-  const tt = s.periods.map((p) => `<li><b>${esc(p.name)}</b>（${md(p.from)}〜${md(p.to)}）：${grades.map((g) => classCount({ periods: [p] }, g)).map((n, i) => n ? `${i + 1}年${n}クラス` : '').filter(Boolean).join('・') || '<span class="ng">クラスがありません</span>'}</li>`).join('');
+  const tt = s.periods.map((p) => (!p.from && !p.classes.length) ? `<li><b>${esc(p.name)}</b>：まだ入っていません（期間と時間割を入れると使われます）</li>`
+    : `<li><b>${esc(p.name)}</b>（${md(p.from)}〜${md(p.to)}）：${grades.map((g) => classCount({ periods: [p] }, g)).map((n, i) => n ? `${i + 1}年${n}クラス` : '').filter(Boolean).join('・') || '<span class="ng">クラスがありません</span>'}</li>`).join('');
   $('sum').innerHTML = `<table class="school-sum">
     <tr><th>学校名</th><td>${esc(s.name) || '<span class="ng">まだです</span>'}</td></tr>
     <tr><th>年間行事予定</th><td>${s.eventsUrl ? (sheetIdOf(s.eventsUrl) ? 'リンクあり ✓' : '<span class="ng">Googleスプレッドシートのリンクではないようです</span>') : '<span class="ng">まだです</span>'}</td></tr>
+    <tr><th>下校時刻（全学年）</th><td>${Object.keys(s.geko).map((k) => `${k}時間目まで ${esc(s.geko[k])}`).join('　') || '<span class="ng">まだです</span>'}</td></tr>
     <tr><th>長い休み</th><td>${s.holidays.map((h) => `${esc(h.name)} ${md(h.from)}〜${md(h.to)}`).join('　') || '<span class="ng">まだです</span>'}</td></tr>
     <tr><th>時間割</th><td><ul style="margin:0;padding-left:1.2em">${tt || '<li class="ng">まだです</li>'}</ul></td></tr>
     <tr><th>連絡帳の決まり</th><td>${grades.map((g) => `${g}年 ${s.grades[g] ? '✓' : '—'}`).join('　')}</td></tr>

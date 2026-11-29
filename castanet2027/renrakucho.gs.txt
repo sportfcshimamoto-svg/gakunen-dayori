@@ -163,7 +163,19 @@ function readRules_(book, g) {
     if (a) inItems = false;
     if (inItems && b && c) R.items.push({ subject: b, item: c });
   });
-  return Object.keys(R.normal).length === 5 ? R : null;
+  if (Object.keys(R.normal).length !== 5) return null;
+  if (!Object.keys(R.geko).length) R.geko = schoolGeko_(book);   // 下校時刻は「学校」タブ（全学年同じ）
+  return R;
+}
+/** 学校の設定の「学校」タブの下校時刻（全学年同じ）→ { 3: '11：35', … } */
+function schoolGeko_(book) {
+  var sh = book.getSheetByName('学校'), G = {};
+  if (!sh || sh.getLastRow() < 1) return G;
+  sh.getRange(1, 1, sh.getLastRow(), 3).getDisplayValues().forEach(function (r) {
+    var gm = /^([1-6])時間目まで/.exec(norm_(r[1])), tm = /(\d{1,2})\s*[:：時]\s*(\d{1,2})/.exec(norm_(r[2]));
+    if (gm && tm) G[gm[1]] = Number(tm[1]) + '：' + pad_(tm[2]);
+  });
+  return G;
 }
 
 // ---------- 設定（学年ごとの決まり） ----------
