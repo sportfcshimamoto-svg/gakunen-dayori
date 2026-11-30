@@ -5,7 +5,7 @@
 //  ★ 学校の設定（教務のスプレッドシート）… 教務が送るリンク（settei.html#school=ID）で開くと、ID を castanet:school に覚えて、開くたびに読みなおす。
 //     学年を選ぶと、クラスの数・時間割（今の期間）・行事予定・カリキュラム・連絡帳の決まりを学校の設定から入れる（手で入れる欄は閉じる）
 import { extractCurriculumHtml } from '../lib/curriculum-paste.js';
-import { sheetIdOf, fetchSchool, classCount, gridToTsv, currentPeriod } from './school.js';
+import { sheetIdOf, fetchSchool, classCount, gridToTsv, currentPeriod, applyCurriculum } from './school.js';
 
 const S = window.Settei;
 const $ = (id) => document.getElementById(id);
@@ -18,7 +18,6 @@ const md = (iso) => iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 let s = S.load();
 let school = null;   // 読んだ学校の設定（なければ null）
-let detailOpen = false;   // 学校の設定から入った中身（2〜5）を開いているか
 // 週案・連絡帳の原本（コピーのリンク。週案自動入力・連絡帳自動入力のページと同じ）
 const SHUAN_COPY = 'https://docs.google.com/spreadsheets/d/1XfJo83STM8VIpnBJ2wmzNmyU6_0LnXc8r50TiFJxEWw/copy';
 const RENRAKU_COPY = 'https://docs.google.com/spreadsheets/d/1S67vte3REjmx7pnh8IEH-NaT71IJefxD4h2E4eMco08/copy';
@@ -255,20 +254,7 @@ function applySchool() {
     else s.ttFrom = '';
     if (school.grades[g]) { s.renraku = structuredClone(school.grades[g]); s.renrakuSaved = true; s.renrakuFrom = 'school'; }
     else if (s.renrakuFrom === 'school') { s.renrakuFrom = ''; }
-    const c = school.curricula[g];
-    if (c) {
-      const all = loadCur(), old = all[g];
-      // 学校の設定のカリキュラムを優先（前の年のもの・先生が自分で貼ったものは置きかえる）。
-      // ただし、今年度に学校の設定から入れて、学年だよりの⑥で直したものはそのまま
-      const fy = (iso) => { const [y, m] = String(iso || '').split('-').map(Number); return m >= 4 ? y : y - 1; };
-      const edited = old && old.name === '学校の設定' && fy(old.importedAt) === fy(todayIso())
-        && JSON.stringify(old.subjects.map((x) => x.months)) !== JSON.stringify(old.subjects.map((x) => x.orig));
-      if (!edited) {
-        all[g] = { name: '学校の設定', sample: false, importedAt: todayIso(), warnings: c.warnings,
-          subjects: c.subjects.map((x) => ({ label: x.label, months: structuredClone(x.months), orig: structuredClone(x.months) })) };
-        try { localStorage.setItem(CUR_KEY, JSON.stringify(all)); } catch { /* なし */ }
-      }
-    }
+    applyCurriculum(school, g, todayIso());   // カリキュラム（決まりは school.js）
   }
   if (school.eventsUrl && sheetIdOf(school.eventsUrl)) { try { localStorage.setItem(SHEET_KEY, school.eventsUrl); } catch { /* なし */ } }
   if (school.name) { // 学年だよりの学校名（学年だよりを一度も開いていなければ、なにもしない）
@@ -335,19 +321,15 @@ function drawAll() {
       '<p class="help">時間割と連絡帳の決まりは自動で入ります。はじめて動かすときは「許可」を聞かれるので、許可してからもう一度メニューを押します。</p>'
     : '<p>学校の設定を読むと、週案・連絡帳は原本をコピーするだけになります。</p>';
 
-  // 学校の設定から入ったら、担任がすることだけ見せる（入った中身は「中身を見る」で開く）
+  // 学校の設定から入ったら、担任がすることだけ見せる（2〜5は隠す。まだ入っていないものがあるときだけ1行で知らせる）
   const compact = !!(sc && g && n && s.myClass);
-  const got = [['時間割', ttAuto], ['行事予定', evAuto], ['カリキュラム', curAuto], ['連絡帳の決まり', rAuto]];
-  document.querySelectorAll('[data-detail]').forEach((el) => { el.hidden = compact && !detailOpen; });
-  $('auto-sum').hidden = !compact;
-  if (compact) {
-    $('auto-sum').innerHTML = '<h2>学校の設定から入ったもの</h2>' +
-      `<p>${got.map(([k, ok]) => ok ? `<span class="ok">✓ ${k}</span>` : `<span class="help">${k}：教務がまだ入れていません（入ると、このページを開いたときに入ります）</span>`).join('　')}</p>` +
-      '<p class="help">ここはすることはありません。教務が直すと、このページを開いたときに新しくなります。</p>' +
-      `<button id="detail-toggle">${detailOpen ? '中身を閉じる' : '中身を見る'}</button>`;
-    $('detail-toggle').onclick = () => { detailOpen = !detailOpen; drawAll(); };
-    $('school-state').innerHTML = `<p class="school-state-ok">${esc(sc.name || '学校の設定')} の設定を読みました</p>`;
+  const missing = [['時間割', ttAuto], ['行事予定', evAuto], ['カリキュラム', curAuto], ['連絡帳の決まり', rAuto]].filter(([, ok]) => !ok).map(([k]) => k);
+  document.querySelectorAll('[data-detail]').forEach((el) => { el.hidden = compact; });
+  $('auto-sum').hidden = !(compact && missing.length);
+  if (compact && missing.length) {
+    $('auto-sum').innerHTML = `<p class="help">${missing.join('・')}は、教務がまだ学校の設定に入れていません。入ると、自動で入ります（することはありません）。</p>`;
   }
+  if (compact) $('school-state').innerHTML = `<p class="school-state-ok">${esc(sc.name || '学校の設定')} の設定を読みました</p>`;
   // 見えている番号を 1, 2, 3… にそろえる
   let k = 1;
   document.querySelectorAll('#settei > section.step:not([hidden]) > h2 > .num').forEach((el) => { if (el.textContent !== '★') el.textContent = k++; });

@@ -173,3 +173,26 @@ export function currentPeriod(school, todayIso) {
   return ps.filter((p) => p.from <= todayIso && (!p.to || todayIso <= p.to)).pop()
     || ps.filter((p) => p.from <= todayIso).pop() || school.periods[0] || null;
 }
+
+/** 学校の設定のカリキュラムを、学年だよりの覚え場所（gakunen-dayori:curriculum の学年ごと）に入れる。入れかえたら true。
+ *  はじめの設定のページと、学年だよりを開いたとき（2027版）の両方で使う。
+ *  学校の設定のものを優先（前の年のもの・先生が自分で貼ったものも置きかえる）。
+ *  ただし、今年度に学校の設定から入れて、学年だよりの⑥で直したものはそのまま */
+export function applyCurriculum(school, grade, todayIso) {
+  const c = school && school.curricula && school.curricula[grade];
+  if (!c) return false;
+  const KEY = 'gakunen-dayori:curriculum';
+  let all; try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { all = {}; }
+  const old = all[grade];
+  const fy = (iso) => { const [y, m] = String(iso || '').split('-').map(Number); return m >= 4 ? y : y - 1; };
+  const fromSchool = old && old.name === '学校の設定';
+  const edited = fromSchool && fy(old.importedAt) === fy(todayIso)
+    && JSON.stringify(old.subjects.map((x) => x.months)) !== JSON.stringify(old.subjects.map((x) => x.orig));
+  if (edited) return false;
+  const subjects = c.subjects.map((x) => ({ label: x.label, months: structuredClone(x.months), orig: structuredClone(x.months) }));
+  const sig = (list) => JSON.stringify(list.map((x) => [x.label, x.orig]));
+  if (fromSchool && fy(old.importedAt) === fy(todayIso) && sig(old.subjects) === sig(subjects)) return false;   // 同じ（教務は貼り替えていない）
+  all[grade] = { name: '学校の設定', sample: false, importedAt: todayIso, warnings: c.warnings, subjects };
+  try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { return false; }
+  return true;
+}
