@@ -18,6 +18,10 @@ const md = (iso) => iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 let s = S.load();
 let school = null;   // 読んだ学校の設定（なければ null）
+let detailOpen = false;   // 学校の設定から入った中身（2〜5）を開いているか
+// 週案・連絡帳の原本（コピーのリンク。週案自動入力・連絡帳自動入力のページと同じ）
+const SHUAN_COPY = 'https://docs.google.com/spreadsheets/d/1XfJo83STM8VIpnBJ2wmzNmyU6_0LnXc8r50TiFJxEWw/copy';
+const RENRAKU_COPY = 'https://docs.google.com/spreadsheets/d/1S67vte3REjmx7pnh8IEH-NaT71IJefxD4h2E4eMco08/copy';
 
 function store() {
   try { S.save(s); } catch { alert('ブラウザに保存できませんでした。'); }
@@ -37,7 +41,7 @@ $('grade').addEventListener('change', () => {
   s.grade = Number($('grade').value) || 0; s.myClass = 0; store(); syncDayoriGrade(); applySchool(); drawAll();
 });
 $('classes').addEventListener('change', () => { s.classes = Number($('classes').value) || 0; store(); drawTt(); });
-$('myclass').addEventListener('change', () => { s.myClass = Number($('myclass').value) || 0; store(); });
+$('myclass').addEventListener('change', () => { s.myClass = Number($('myclass').value) || 0; store(); drawAll(); });
 /** 学年だよりの学年をそろえる（学年だよりを一度も開いていなければ、なにもしない） */
 function syncDayoriGrade() {
   if (!s.grade) return;
@@ -323,9 +327,30 @@ function drawAll() {
   $('man-renraku').hidden = rAuto;
   drawRenraku();
   // 7 週案・連絡帳
+  $('genpon-title').textContent = sc ? '週案と連絡帳をもらう' : '週案・連絡帳';
+  $('code-man').hidden = !!sc;   // 設定コードは、学校の設定がないときだけ
   $('code-auto').innerHTML = sc
-    ? '<p>週案・連絡帳は、それぞれのページの「<b>原本をもらう</b>」でコピーするだけです。原本が学校の設定につながっているので、時間割と連絡帳の決まりは自動で入ります。</p><p class="help">週案は、はじめに「週のタブを作る」を押したときに学年を聞かれます（1回だけ）。連絡帳は「週案をつなぐ」をすると、週案の学年を使います。</p>'
+    ? `<p class="genpon-line"><a class="btn primary" href="${SHUAN_COPY}" target="_blank" rel="noopener">週案の原本をコピーする</a> 開いたら、メニュー「<b>週案</b>」→「<b>週のタブを作る</b>」で学年と期間を選ぶ</p>` +
+      `<p class="genpon-line"><a class="btn primary" href="${RENRAKU_COPY}" target="_blank" rel="noopener">連絡帳の原本をコピーする</a> 開いたら、メニュー「<b>連絡帳</b>」→「<b>はじめに：週案をつなぐ</b>」で週案のリンク（上のアドレス）を貼る</p>` +
+      '<p class="help">時間割と連絡帳の決まりは自動で入ります。はじめて動かすときは「許可」を聞かれるので、許可してからもう一度メニューを押します。</p>'
     : '<p>学校の設定を読むと、週案・連絡帳は原本をコピーするだけになります。</p>';
+
+  // 学校の設定から入ったら、担任がすることだけ見せる（入った中身は「中身を見る」で開く）
+  const compact = !!(sc && g && n && s.myClass);
+  const got = [['時間割', ttAuto], ['行事予定', evAuto], ['カリキュラム', curAuto], ['連絡帳の決まり', rAuto]];
+  document.querySelectorAll('[data-detail]').forEach((el) => { el.hidden = compact && !detailOpen; });
+  $('auto-sum').hidden = !compact;
+  if (compact) {
+    $('auto-sum').innerHTML = '<h2>学校の設定から入ったもの</h2>' +
+      `<p>${got.map(([k, ok]) => ok ? `<span class="ok">✓ ${k}</span>` : `<span class="help">${k}：教務がまだ入れていません（入ると、このページを開いたときに入ります）</span>`).join('　')}</p>` +
+      '<p class="help">ここはすることはありません。教務が直すと、このページを開いたときに新しくなります。</p>' +
+      `<button id="detail-toggle">${detailOpen ? '中身を閉じる' : '中身を見る'}</button>`;
+    $('detail-toggle').onclick = () => { detailOpen = !detailOpen; drawAll(); };
+    $('school-state').innerHTML = `<p class="school-state-ok">${esc(sc.name || '学校の設定')} の設定を読みました</p>`;
+  }
+  // 見えている番号を 1, 2, 3… にそろえる
+  let k = 1;
+  document.querySelectorAll('#settei > section.step:not([hidden]) > h2 > .num').forEach((el) => { if (el.textContent !== '★') el.textContent = k++; });
   marks();
 }
 

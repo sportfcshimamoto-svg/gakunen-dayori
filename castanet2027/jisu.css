@@ -112,3 +112,4 @@ details.manual > summary { cursor: pointer; margin: 4px 0; }
 
 /* hidden をつけた部品は、display の指定があってもかくす */
 [hidden] { display: none !important; }
+.genpon-line { margin: 8px 0; line-height: 2.2; }
