@@ -23,6 +23,26 @@ try {
   }
 } catch { /* 読めなくても、学年だよりはそのまま使える */ }
 
+// 月号の切りかえ：10日からは次の月号、1日〜9日は今月号。前に作っていた月号より先のときだけ進める（もどさない）。
+// 進めたら発行日を今日に、学習予定は空にする（あとで自動でその月の分が入る）。最初の文章・お知らせはそのまま
+let rolled = 0;
+try {
+  const v = read('gakunen-dayori:v1'), d = v && v.data;
+  if (d && d.month) {
+    const now = new Date(), Y = now.getFullYear(), M = now.getMonth() + 1;
+    const tM = now.getDate() >= 10 ? M % 12 + 1 : M, tY = now.getDate() >= 10 && M === 12 ? Y + 1 : Y;
+    const [iy, im] = String(d.issueDate || '').split('-').map(Number);   // 前の月号の年（学年だよりと同じ決め方：発行日から）
+    const sY = !iy ? Y : d.month < im - 6 ? iy + 1 : d.month > im + 6 ? iy - 1 : iy;
+    if (sY * 12 + d.month < tY * 12 + tM) {
+      d.month = tM;
+      d.issueDate = `${Y}-${String(M).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      d.learning = (d.learning || []).map((it) => ({ ...it, lines: [] }));
+      localStorage.setItem('gakunen-dayori:v1', JSON.stringify(v));
+      rolled = tM;
+    }
+  }
+} catch { /* 切りかえられなくても、学年だよりはそのまま使える */ }
+
 await import('../app.js');
 
 const linked = !!read('castanet:school')?.id;
@@ -119,7 +139,7 @@ const autoLearning = () => {
   if (!d || !(read('gakunen-dayori:curriculum') || {})[d.grade]) return;
   const key = d.grade + '-' + d.month, la = read(LEARN_KEY) || {};
   const now = JSON.stringify(d.learning || []), empty = (d.learning || []).every((it) => !(it.lines || []).length);
-  if (la.key === key && !refill) return;          // この月はもう入れた
+  if (la.key === key && !refill && !empty) return;   // この月はもう入れた（空なら入れる）
   if (!empty && now !== la.snap) return;          // 手で書いた・直した → さわらない
   if (triedL.has(key + (refill ? '+' : ''))) return;
   triedL.add(key + (refill ? '+' : '')); refill = false;
@@ -144,6 +164,13 @@ new MutationObserver(() => { tidy(); later(); }).observe(document.body, { childL
 later();
 tidy();
 
+if (rolled) {
+  const n = document.createElement('div');
+  n.textContent = `${rolled}月号にしました（行事予定と学習予定は、${rolled}月の分が自動で入ります）`;
+  n.style.cssText = 'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#1f3a5f;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2)';
+  document.body.appendChild(n);
+  setTimeout(() => n.remove(), 7000);
+}
 if (updated) {
   const n = document.createElement('div');
   n.textContent = '教務の新しいカリキュラムを入れました';
