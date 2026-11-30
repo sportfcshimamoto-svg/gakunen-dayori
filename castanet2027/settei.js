@@ -134,7 +134,7 @@ $('sheet-check').addEventListener('click', async () => {
     return;
   }
   try { localStorage.setItem(SHEET_KEY, url); } catch { /* なし */ }
-  $('sheet-msg').innerHTML = '<span class="ok">読み込めました。リンクを覚えました（学年だよりの「② 行事予定」の「スプレッドシートから読み込む」で使います）</span>';
+  $('sheet-msg').innerHTML = '<span class="ok">読み込めました。リンクを覚えました（学年だよりの「③ 行事予定」の「スプレッドシートから読み込む」で使います）</span>';
   marks();
 });
 
@@ -295,7 +295,7 @@ function drawAll() {
   drawTt();
   // 3 行事予定
   const evAuto = !!(sc && sc.eventsUrl && sheetIdOf(sc.eventsUrl));
-  $('auto-events').innerHTML = evAuto ? '<p class="ok">学校の設定から入りました</p><p class="help">学年だよりの「② 行事予定」で、ボタンを押すだけで読み込めます。</p>' : '';
+  $('auto-events').innerHTML = evAuto ? '<p class="ok">学校の設定から入りました</p><p class="help">学年だよりの「③ 行事予定」で、ボタンを押すだけで読み込めます。</p>' : '';
   $('man-events').hidden = evAuto;
   try { $('sheet').value = localStorage.getItem(SHEET_KEY) || ''; } catch { /* なし */ }
   // 4 カリキュラム

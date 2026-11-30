@@ -25,12 +25,6 @@ try {
 
 await import('../app.js');
 
-// ⑥ カリキュラム：学校の設定から入っているときは、貼り付けの欄と「このカリキュラムを消す」を隠す（担任は貼らなくてよい）。
-// 教科の項目を直すところはそのまま。教務がまだ入れていない学年は、今までどおり貼れる
-const fromSchool = () => {
-  const g = read('gakunen-dayori:v1')?.data?.grade || read('castanet:settei')?.grade;   // 学年だよりをまだ保存していなければ、はじめの設定の学年（同じ学年にそろえている）
-  return (read('gakunen-dayori:curriculum') || {})[g]?.name === '学校の設定';
-};
 const linked = !!read('castanet:school')?.id;
 const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };   // 同じなら書かない（見はりがくり返さないように）
 const show = (el, on) => { if (el && el.style.display !== (on ? '' : 'none')) el.style.display = on ? '' : 'none'; };
@@ -67,23 +61,34 @@ const tidyEvents = () => {
   setText(head, auto ? '年間行事予定（教務の学校の設定から）' : 'Googleスプレッドシートから読み込む');
   setText(btn, auto ? '最新の行事予定を読み込む' : 'スプレッドシートから読み込む');
 };
-const tidy = () => {
-  tidyBasic(); tidyEvents();
-  const paste = document.getElementById('f-curpaste');
-  if (!paste) return;
-  const card = paste.closest('.sheet-card'), del = document.getElementById('btn-cur-del');
-  const hide = fromSchool();
-  if (card) card.style.display = hide ? 'none' : '';
-  if (del && del.parentElement) del.parentElement.style.display = hide ? 'none' : '';
-  let note = document.getElementById('cur-school-note');
-  if (hide && !note && card) {
-    note = document.createElement('p');
-    note.id = 'cur-school-note'; note.className = 'help';
-    note.textContent = 'カリキュラムは、教務の「学校の設定」から自動で入ります（貼らなくてよい）。教務が貼り替えると、次に学年だよりを開いたときに新しくなります。';
-    card.after(note);
-  }
-  if (note) note.style.display = hide ? '' : 'none';
+// ⑥ カリキュラム：学校の設定につながっていれば出さない（カリキュラムは教務が学校の設定に入れる。入っていなければ、まだ学校にない）
+// ③ 学習予定の説明も、⑥ではなく学校の設定の言葉に
+const tidyCurriculum = () => {
+  if (!linked) return;
+  const tabs = document.getElementById('tabs'), t6 = tabs && tabs.querySelector('[data-tab="curriculum"]');
+  show(t6, false);
+  if (t6 && t6.classList.contains('on')) tabs.querySelector('[data-tab="learning"]')?.click();
+  const fromBtn = document.getElementById('btn-from-cur');
+  if (fromBtn) setText(fromBtn.nextElementSibling, '学校の設定のカリキュラムから、その月の項目を原文のまま入れなおします（カリキュラムにない教科の行は、そのまま残します）');
+  const none = [...document.querySelectorAll('#panel p.help')].find((p) => p.textContent.startsWith('⑥カリキュラムを読み込むと'));
+  setText(none, '教務が学校の設定にカリキュラムを入れると、ここにその月の項目が自動で入ります。');
 };
+// タブの順番と名前（2027版）：①基本 ②最初の文章 ③行事予定 ④学習予定 ⑤お知らせやお願いなど（⑥カリキュラムは学校の設定があれば出さない）
+const TAB_ORDER = [['basic', '① 基本'], ['greeting', '② 最初の文章'], ['events', '③ 行事予定'], ['learning', '④ 学習予定'], ['page2', '⑤ お知らせやお願いなど'], ['curriculum', '⑥ カリキュラム']];
+const tidyTabs = () => {
+  const tabs = document.getElementById('tabs');
+  if (!tabs) return;
+  const btns = TAB_ORDER.map(([k]) => tabs.querySelector(`[data-tab="${k}"]`));
+  TAB_ORDER.forEach(([, label], i) => setText(btns[i], label));
+  const now = [...tabs.children], want = btns.filter(Boolean);
+  if (want.some((b, i) => now[i] !== b)) want.forEach((b) => tabs.appendChild(b));   // 順番がちがうときだけ並べかえる
+  // 中の見出しと、確かめの画面の番号
+  const h2 = document.querySelector('#panel h2');
+  if (h2 && h2.textContent === 'はじめのあいさつ') h2.textContent = '最初の文章';
+  if (h2 && h2.textContent === '2ページ目の記事') h2.textContent = 'お知らせやお願いなど（2ページ目）';
+  document.querySelectorAll('#precheck-list .detail').forEach((el) => { if (el.textContent.includes('③で教科ごと')) el.textContent = el.textContent.replace('③で教科ごと', '④で教科ごと'); });
+};
+const tidy = () => { tidyTabs(); tidyBasic(); tidyEvents(); tidyCurriculum(); };
 // 行事予定：その学年・月の行事をまだ読み込んでいなければ、自動で「最新の行事予定を読み込む」を押す
 // （学年だよりを開いたとき・何月号を変えたとき。もう読み込んであれば、②で直したところを消さないよう何もしない）
 const tried = new Set();
@@ -103,14 +108,45 @@ const autoEvents = () => {
   if (btn) btn.click();
   if (back && back !== 'events') tabs.querySelector(`[data-tab="${back}"]`)?.click();
 };
-const later = () => { clearTimeout(evTimer); evTimer = setTimeout(autoEvents, 800); };   // 学年だよりの保存（少しおくれる）を待つ
+// ③ 学習予定：その月のカリキュラムを自動で入れる。学習予定が空か、前に自動で入れたまま（手で直していない）ときだけ。
+// 手で書いた・直したあとは入れない（入れなおしは③のボタン）。教務がカリキュラムを貼り替えたときも、直していなければ入れなおす
+const LEARN_KEY = 'castanet:learnAuto';   // { key: '5-12', snap: 自動で入れたときの学習予定 }
+const triedL = new Set();
+let refill = updated;
+const autoLearning = () => {
+  if (!linked) return;
+  const v = read('gakunen-dayori:v1'), d = v && v.data;
+  if (!d || !(read('gakunen-dayori:curriculum') || {})[d.grade]) return;
+  const key = d.grade + '-' + d.month, la = read(LEARN_KEY) || {};
+  const now = JSON.stringify(d.learning || []), empty = (d.learning || []).every((it) => !(it.lines || []).length);
+  if (la.key === key && !refill) return;          // この月はもう入れた
+  if (!empty && now !== la.snap) return;          // 手で書いた・直した → さわらない
+  if (triedL.has(key + (refill ? '+' : ''))) return;
+  triedL.add(key + (refill ? '+' : '')); refill = false;
+  const tabs = document.getElementById('tabs'), t3 = tabs && tabs.querySelector('[data-tab="learning"]');
+  if (!t3) return;
+  const back = tabs.querySelector('button.on')?.dataset.tab;
+  if (back !== 'learning') t3.click();
+  const btn = document.getElementById('btn-from-cur');
+  if (btn) {
+    const oc = window.confirm; window.confirm = () => true;   // 「置きかえますか」は聞かない（直していないことを確かめてある）
+    btn.click();
+    setTimeout(() => { window.confirm = oc; }, 300);
+  }
+  if (back && back !== 'learning') tabs.querySelector(`[data-tab="${back}"]`)?.click();
+  setTimeout(() => {   // 自動で入れた形を覚える（学年だよりの保存を待つ）
+    const v2 = read('gakunen-dayori:v1');
+    try { localStorage.setItem(LEARN_KEY, JSON.stringify({ key, snap: JSON.stringify(v2.data.learning || []) })); } catch { /* なし */ }
+  }, 700);
+};
+const later = () => { clearTimeout(evTimer); evTimer = setTimeout(() => { autoEvents(); autoLearning(); }, 800); };   // 学年だよりの保存（少しおくれる）を待つ
 new MutationObserver(() => { tidy(); later(); }).observe(document.body, { childList: true, subtree: true });
 later();
 tidy();
 
 if (updated) {
   const n = document.createElement('div');
-  n.textContent = '教務の新しいカリキュラムを入れました（⑥ カリキュラム）';
+  n.textContent = '教務の新しいカリキュラムを入れました';
   n.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f3a5f;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2)';
   document.body.appendChild(n);
   setTimeout(() => n.remove(), 6000);
