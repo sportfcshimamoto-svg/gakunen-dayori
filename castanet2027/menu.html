@@ -26,39 +26,18 @@
     <h2><span class="num">★</span>週案の原本をもらう（どの学年もこれを使います）</h2>
     <p>5年生の形の週案を、みんな同じ原本から使います。ボタンを押すと、自分のGoogleドライブに週案のコピーができます。</p>
     <div class="row"><a class="btn primary genpon-link" href="https://docs.google.com/spreadsheets/d/1XfJo83STM8VIpnBJ2wmzNmyU6_0LnXc8r50TiFJxEWw/copy" target="_blank" rel="noopener" data-what="週案">週案の原本をコピーする</a></div>
-    <p class="help">原本には「週案」のメニューと、宿題・音・連の行がもう入っています。コピーしたら、下の1〜3はしなくてよいです（はじめの1回だけ、メニューを動かすと許可を聞かれます）。</p>
+    <p class="help">原本には「週案」のメニューと、宿題・音・連の行がもう入っています。コピーしたら、下の「週案を使う」へ。</p>
   </section>
   <section class="step genpon" id="settei-box" data-for="週案"></section>
   <section class="step">
-    <h2><span class="num">1</span>プログラムをコピーする</h2>
-    <div class="row"><button id="copy" class="primary" disabled>読み込み中…</button><span id="msg" class="help"></span></div>
-  </section>
-  <section class="step">
-    <h2><span class="num">2</span>週案に貼る</h2>
-    <ol>
-      <li>週案を開き、上のメニューの「<b>拡張機能</b>」→「<b>Apps Script</b>」を押す（新しいタブが開く）</li>
-      <li>真ん中の <code>function myFunction() { }</code> をクリックし、<b>Ctrl + A</b> → <b>Delete</b> で消す</li>
-      <li><b>Ctrl + V</b> で貼り、上の 💾（保存）を押す</li>
-    </ol>
-  </section>
-  <section class="step">
-    <h2><span class="num">3</span>はじめの1回だけ、動かして許可する</h2>
-    <ol>
-      <li>Apps Script の画面の上で、「▶ 実行」の右の欄を「<b>onOpen</b>」にして「<b>▶ 実行</b>」を押す</li>
-      <li>「承認が必要です」と出たら「権限を確認」→ 自分のアカウント →（「確認されていません」と出たら「詳細」→「移動」）→「許可」</li>
-      <li>週案のタブにもどると、上のメニューに「<b>週案</b>」が出ます</li>
-    </ol>
-    <p class="help">「承認」のところで止められて進めないときは、学校のアカウントでは使えません。</p>
-  </section>
-  <section class="step">
-    <h2><span class="num">4</span>週案を使う</h2>
+    <h2><span class="num">1</span>週案を使う</h2>
     <p>週案のメニュー「<b>週案</b>」→「<b>週のタブを作る</b>」。右に出るパネルで、① <b>学年を選ぶ</b>（はじめの1回だけ） ② 期間を選ぶ →「週のタブを作る」。</p>
+    <p class="help">はじめて動かすときは許可を聞かれます：「承認が必要です」と出たら「権限を確認」→ 自分のアカウント →（「確認されていません」と出たら「詳細」→「移動」）→「許可」。許可したあと、もう一度メニューを押します。「承認」のところで止められて進めないときは、学校のアカウントでは使えません。</p>
     <p class="help"><b>学校の設定につながった原本</b>なら、時間割は教務の「学校の設定」から入ります。週ごとに、その週の期間の時間割（前期・プール・後期など）を使い、夏休みなどの長い休みの週は作りません。教務がプールや後期の時間割を足すと、次に「週のタブを作る」を押したときから入ります（先生は何もしなくてよい）。</p>
     <p class="help">学校の設定につながっていない週案では、①に組ごとに時間割を貼ります（プール・後期など時間割が変わるときは、ここに貼りなおします）。</p>
     <p class="help">原本の右に「A週（前期）」「B週（前期）」のような、ふだんの時間割のタブができます。連絡帳が「水曜通り」のように書くときに使うので、消さないでください。プールのあと前期にもどるときは、前期のタブがそのまま使われます（学校の設定がないときは、パネルの「この時間割」で前期・プール・運動会・後期を選びます）。</p>
   </section>
 </main>
 <script src="settei-status.js"></script>
-<script src="menu.js"></script>
 </body>
 </html>

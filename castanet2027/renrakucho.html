@@ -34,36 +34,16 @@
     <h2><span class="num">★</span>連絡帳の原本をもらう（どの学年もこれを使います）</h2>
     <p>5年生の形の連絡帳を、みんな同じ原本から使います。ボタンを押すと、自分のGoogleドライブに連絡帳のコピーができます。</p>
     <div class="row"><a class="btn primary genpon-link" href="https://docs.google.com/spreadsheets/d/1S67vte3REjmx7pnh8IEH-NaT71IJefxD4h2E4eMco08/copy" target="_blank" rel="noopener" data-what="連絡帳">連絡帳の原本をコピーする</a></div>
-    <p class="help">原本には「連絡帳」のメニューがもう入っています。コピーしたら、下の1〜3はしなくてよいです。4「週案をつなぐ」から始めてください（先に週案の原本をコピーして、学年を選んでおきます）。</p>
+    <p class="help">原本には「連絡帳」のメニューがもう入っています。コピーしたら、下の「週案をつなぐ」へ（先に週案の原本をコピーして、学年を選んでおきます）。</p>
   </section>
   <section class="step genpon" id="settei-box" data-for="連絡帳"></section>
-  <h2 class="part">はじめに1回：連絡帳にプログラムを入れる</h2>
+  <h2 class="part">はじめに1回</h2>
   <section class="step">
-    <h2><span class="num">1</span>プログラムをコピーする</h2>
-    <div class="row"><button id="copy" class="primary" disabled>読み込み中…</button><span id="msg" class="help"></span></div>
-  </section>
-  <section class="step">
-    <h2><span class="num">2</span>連絡帳に貼る</h2>
-    <ol>
-      <li>連絡帳を開き、上のメニューの「<b>拡張機能</b>」→「<b>Apps Script</b>」を押す（新しいタブが開く）</li>
-      <li>真ん中の <code>function myFunction() { }</code> をクリックし、<b>Ctrl + A</b> → <b>Delete</b> で消す</li>
-      <li><b>Ctrl + V</b> で貼り、上の 💾（保存）を押す</li>
-    </ol>
-  </section>
-  <section class="step">
-    <h2><span class="num">3</span>動かして許可する</h2>
-    <ol>
-      <li>Apps Script の画面の上で、「▶ 実行」の右の欄を「<b>onOpen</b>」にして「<b>▶ 実行</b>」を押す</li>
-      <li>「承認が必要です」と出たら「権限を確認」→ 自分のアカウント →（「確認されていません」と出たら「詳細」→「移動」）→「許可」</li>
-      <li>連絡帳のタブにもどると、上のメニューに「<b>連絡帳</b>」が出ます</li>
-    </ol>
-  </section>
-  <section class="step">
-    <h2><span class="num">4</span>週案をつなぐ</h2>
+    <h2><span class="num">1</span>週案をつなぐ</h2>
     <ol>
       <li>連絡帳のメニュー「<b>連絡帳</b>」→「<b>はじめに：週案をつなぐ</b>」</li>
       <li>週案のリンク（週案を開いたときの上のアドレス）を貼って「OK」</li>
-      <li>もう一度「許可」を聞かれたら、3と同じように許可する（週案を読むため・自動で動かすため）</li>
+      <li>はじめて動かすときは許可を聞かれます：「承認が必要です」と出たら「権限を確認」→ 自分のアカウント →（「確認されていません」と出たら「詳細」→「移動」）→「許可」。許可したあと、もう一度メニューを押します（週案を読むため・自動で動かすため）</li>
     </ol>
     <p class="help"><b>学校の設定につながった原本</b>なら、これで終わりです。連絡帳の決まり（ふだんの時間数・下校時刻・持ち物）は、教務の「学校の設定」の、週案で選んだ学年のものを使います（先に週案で「週のタブを作る」を開いて学年を選んでおきます）。</p>
     <p class="help">学校の設定につながっていないときは、「<b>設定</b>」の画面が出るので、自分の学年の<b>ふだんの時間数</b>・<b>下校時刻</b>・<b>持ち物</b>を入れて「保存する」。</p>
@@ -114,6 +94,5 @@
   </section>
 </main>
 <script src="settei-status.js"></script>
-<script src="renrakucho.js"></script>
 </body>
 </html>
