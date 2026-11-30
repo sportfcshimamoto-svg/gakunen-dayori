@@ -89,6 +89,7 @@ input[type=text], input[type=time] { font-size: 14px; padding: 3px 6px; }
 .settei-list { list-style: none; padding: 0; margin: 0 0 8px; font-size: 14px; }
 .settei-list li.ok { color: #18794e; font-weight: normal; }
 .settei-list li.ng { color: var(--sub); font-weight: normal; }
+a.btn { display: inline-block; text-decoration: none; color: inherit; }
 a.btn.primary { display: inline-block; text-decoration: none; background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
 .folders { background: #fafbfc; border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; font: 14px/1.6 "Yu Gothic UI", "Meiryo", sans-serif; display: inline-block; margin: 4px 0; }
 
