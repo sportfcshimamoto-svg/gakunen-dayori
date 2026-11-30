@@ -33,6 +33,45 @@ var EXTRA_LABEL = { '音': '音', '音読': '音', '連': '連', '連絡': '連'
 var AHEAD_WEEKS = 6;                                            // 10分ごとに週案と見比べるのは、今週から何週先まで（タブは週案にある週をすべて作る）
 var MARU = ['', '①', '②', '③', '④', '⑤', '⑥'];
 
+// ---------- 学年に合わせた漢字（11/30） ----------
+// 連絡帳の「時」「持」に出る教科名と決まった言葉だけを、その学年までに習う漢字にして、まだ習わない漢字はひらがなにする
+// （学年別漢字配当表。週案に先生が自由に書いた宿題・音読・連絡の文はそのまま）。「通り」は「水曜通り」の読みで「どおり」。
+// 書き方：「漢字 学年 読み」を | で区切る。ひらがなの部分はそのまま書く
+var KANA_WORDS = [
+  '外2がい|国2こく|語2ご', '国2こく|語2ご', '英4えい|語2ご', '算2さん|数2すう', '生1せい|活2かつ', '音1おん|楽2がく',
+  '図2ず|画2が|工2こう|作2さく', '図2ず|工2こう', '体2たい|育3いく', '道2どう|徳4とく', '特4とく|活2かつ', '学1がく|活2かつ',
+  '書2しょ|写3しゃ', '図2と|書2しょ', '読2どく|書2しょ', '理2り|科2か', '社2しゃ|会2かい', '総5そう|合2ごう|的4てき|学1がく|習3しゅう',
+  '総5そう|合2ごう', '家2か|庭3てい|科2か', '家2か|庭3てい', '保5ほ|健4けん', '委3い|員3いん|会2かい', '児4じ|童3どう|会2かい',
+  '朝2あさ|学1がく|習3しゅう', '朝2あさ|学1がく', '行2ぎょう|事3じ', '運3うん|動3どう|会2かい', '遠2えん|足1そく',
+  '体2たい|操6そう|服3ふく', '体2たい|そう|服3ふく', '給4きゅう|食2しょく', '絵2え|の|具3ぐ', '習3しゅう|字1じ|道2どう|具3ぐ',
+  '水1みず|着3ぎ', '筆3ふで|箱3ばこ', '上1うわ|ぐつ', '上1うわ|靴7ぐつ', '赤1あか|白1しろ|帽7ぼう',
+  '曜2よう', '通2どお|り', 'それ|以4い|外2がい', '下1げ|校1こう', '休1やす|み'
+].map(function (w) {
+  var parts = w.split('|').map(function (x) { var m = /^(.)(\d)(.+)$/.exec(x); return m ? { k: m[1], g: Number(m[2]), r: m[3] } : { k: x, g: 0, r: x }; });
+  return { word: parts.map(function (x) { return x.k; }).join(''), parts: parts };
+}).sort(function (a, b) { return b.word.length - a.word.length; });
+var kanaGrade_ = null;
+/** この連絡帳の学年（わからなければ 0＝そのまま） */
+function kanaGradeOf_() { if (kanaGrade_ === null) { try { kanaGrade_ = myGrade_(); } catch (e) { kanaGrade_ = 0; } } return kanaGrade_; }
+// 連絡帳の左の項目名も学年に合わせる（時＝2年・連＝4年・持＝3年で習う。1年「じ・し・音・れん・も」）。読むときは、どちらの書き方も同じ項目
+var LABEL_KANA = { '時': ['じ', 2], '連': ['れん', 4], '持': ['も', 3] };
+var LABEL_BACK = { 'じ': '時', 'れん': '連', 'も': '持' };
+/** 書くときの項目名（kind は「時」「し」「音」「連」「持」） */
+function labelOut_(kind) { var x = LABEL_KANA[kind], g = kanaGradeOf_(); return x && g >= 1 && g < x[1] ? x[0] : kind; }
+/** 読んだ項目名を「時」「し」「音」「連」「持」にそろえる */
+function labelIn_(lab) { return LABEL_BACK[lab] || lab; }
+/** 教科名と決まった言葉を、g 年生までに習う漢字にする（g が 0 か 6 ならそのまま） */
+function kana_(text, g) {
+  if (!text || !(g >= 1 && g < 6)) return text;
+  var s = String(text);
+  KANA_WORDS.forEach(function (w) {
+    if (s.indexOf(w.word) < 0) return;
+    var to = w.parts.map(function (x) { return x.g && x.g > g ? x.r : x.k; }).join('');
+    s = s.split(w.word).join(to);
+  });
+  return s;
+}
+
 // ---------- メニュー ----------
 function onOpen() {
   var ui = SpreadsheetApp.getUi(), m = ui.createMenu('連絡帳');
@@ -497,13 +536,13 @@ function weekTexts_(ctx, mon, cname) {
       }
     }
     if (next) {
-      t['時'] = jiText_(next, tpl) + (skipped.length ? '　（' + skipped.map(function (s) { return s + '曜'; }).join('・') + 'は休み）' : '');
+      t['時'] = kana_(jiText_(next, tpl) + (skipped.length ? '　（' + skipped.map(function (s) { return s + '曜'; }).join('・') + 'は休み）' : ''), kanaGradeOf_());   // 学年に合わせた漢字に
       var items = [];
       if (nextWeek) { if (settings_().mondaySet) items.push(settings_().mondaySet); }
       else settings_().items.forEach(function (it) {
         if (PERIODS.some(function (p) { return next.subj[p] && same_(next.subj[p], it.subject); })) items.push(it.item);
       });
-      t['持'] = items.join('・');
+      t['持'] = kana_(items.join('・'), kanaGradeOf_());
     }
     out.push(t);
   });
@@ -580,7 +619,7 @@ function renrakuShape_(vals) {
       for (var r = r0; r <= end; r++) {
         if (r > r0 && !norm_(at_(vals, lc, r)) && norm_(at_(vals, k.col, r))) break;   // 下の「☆予定や宿題に…」
         all.push(r);
-        var lab = norm_(at_(vals, lc, r));
+        var lab = labelIn_(norm_(at_(vals, lc, r)));   // 「じ」「も」「れん」も読む
         if (/^(時|し|音|連|持)$/.test(lab) && !rows[lab]) rows[lab] = r;
       }
       var blk = { start: r0, rows: rows, all: all };
@@ -662,7 +701,7 @@ function syncExtraRows_(sh, mon, ctx, memo, today, force) {
       var t = texts && texts[i];
       var cur = {};
       days[j].all.forEach(function (r) {
-        var lab = norm_(at_(vals, k.labelCol, r)), txt = String(at_(vals, k.textCol, r) || '');
+        var lab = labelIn_(norm_(at_(vals, k.labelCol, r))), txt = String(at_(vals, k.textCol, r) || '');
         if (!lab) { if (clean_(txt)) skip = true; return; }   // 見出しのない行に文字
         if (!/^(時|し|音|連|持)$/.test(lab) || cur[lab] !== undefined) { skip = true; return; }   // 休みの日・知らない見出し
         cur[lab] = txt;
@@ -681,7 +720,7 @@ function syncExtraRows_(sh, mon, ctx, memo, today, force) {
     if (skip || plan.length !== ks.length) continue;
     var N = Math.max(3, Math.max.apply(null, plan.map(function (p) { return p.labels.length; })));
     var same = N === R && plan.every(function (p) {
-      return days[0].all.every(function (r, x) { return norm_(at_(vals, p.k.labelCol, r)) === (p.labels[x] || ''); });
+      return days[0].all.every(function (r, x) { return norm_(at_(vals, p.k.labelCol, r)) === (p.labels[x] ? labelOut_(p.labels[x]) : ''); });   // 項目名の書き方（学年）もそろえる
     });
     if (same) continue;
     if (N > R) sh.insertRowsAfter(start + 1, N - R);   // 「し」の行の下に足す（罫線は「し」の行と同じ）
@@ -690,7 +729,7 @@ function syncExtraRows_(sh, mon, ctx, memo, today, force) {
       var labs = [], txts = [];
       for (var x = 0; x < N; x++) {
         var lab = p.labels[x] || '';
-        labs.push([lab]);
+        labs.push([lab ? labelOut_(lab) : '']);
         txts.push([lab && p.cur[lab] !== undefined ? p.cur[lab] : '']);
       }
       sh.getRange(start, p.k.labelCol, N, 1).setValues(labs);
@@ -721,7 +760,7 @@ function syncHolidays_(sh, mon, ctx, memo, today) {
       if (addDays_(mon, i) < today) return;
       var id = k.cname + '|' + i + '|休', want = days[i].hol, last = memo[id];
       var cur = norm_(sh.getRange(day.start, k.labelCol).getDisplayValue());
-      var curHol = cur && !/^(時|し|持|連|音|も)$/.test(cur) ? cur : '';
+      var curHol = cur && !/^(時|し|持|連|音)$/.test(labelIn_(cur)) ? cur : '';
       var change = want ? (!curHol || (last !== undefined && cur !== want)) : (curHol && last);
       memo[id] = want;
       if (!change) return;
@@ -745,7 +784,7 @@ function setDayLayout_(sh, k, day, name) {
   block.breakApart();
   day.all.forEach(function (r, j) {
     sh.getRange(r, k.textCol).setValue('');
-    sh.getRange(r, k.labelCol).setValue(name ? (j === 0 ? name : '') : (['時', 'し', '持'][j] || ''));
+    sh.getRange(r, k.labelCol).setValue(name ? (j === 0 ? name : '') : (['時', 'し', '持'][j] ? labelOut_(['時', 'し', '持'][j]) : ''));
   });
 }
 
@@ -783,7 +822,11 @@ function createWeekTab_(ss, mon, data) {
       sh.getRange(day.start, k.col).setValue(i === 0 || d.getUTCDate() === 1 ? d.getUTCMonth() + 1 : '');
       sh.getRange(day.start, k.col + 1).setValue(d.getUTCDate());
       if (hol) setDayLayout_(sh, k, day, hol);
-      else day.all.forEach(function (r) { sh.getRange(r, k.textCol).setValue(''); });
+      else day.all.forEach(function (r) {
+        sh.getRange(r, k.textCol).setValue('');
+        var lab = norm_(at_(vals, k.labelCol, r)), want = lab && /^(時|し|音|連|持)$/.test(labelIn_(lab)) ? labelOut_(labelIn_(lab)) : lab;
+        if (want !== lab) sh.getRange(r, k.labelCol).setValue(want);   // 原本の項目名を学年の書き方に
+      });
       memo[k.cname + '|' + i + '|休'] = hol;
     });
   });
