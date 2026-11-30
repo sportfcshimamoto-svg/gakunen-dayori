@@ -103,11 +103,11 @@ function setGrade(g) {
   linkSheet_(true).getRange(2, 2).setValue(g);
 }
 
-/** 学校の設定を読む（5分は覚えておく） */
-function school_() {
+/** 学校の設定を読む（5分は覚えておく。fresh なら読みなおす：パネルを開いたとき・作った週を新しくするとき） */
+function school_(fresh) {
   var id = schoolId_();
   if (!id) return null;
-  var cache = CacheService.getDocumentCache(), hit = cache.get('school');
+  var cache = CacheService.getDocumentCache(), hit = fresh ? null : cache.get('school');
   if (hit) { try { var x = JSON.parse(hit); if (x.id === id) return x; } catch (e) { /* 読みなおす */ } }
   var sc = readSchool_(SpreadsheetApp.openById(id));
   sc.id = id;
@@ -386,8 +386,9 @@ function getState() {
   var school = null;
   if (schoolId_()) {   // 学校の設定がつながっている：時間割は学校の設定から（パネルの①は、学年と期間の一覧だけ）
     try {
-      var sc = school_(), g = myGrade_();
+      var sc = school_(true), g = myGrade_();
       school = { name: sc.name, grade: g, holidays: sc.holidays,
+        stale: g ? staleWeeks_(SpreadsheetApp.getActiveSpreadsheet(), sc, g, weeks) : [],   // 教務が時間割を変えた期間と、新しくできる週の数
         periods: g ? gradePeriods_(sc, g).map(function (p) { return { name: p.name, from: p.from, to: p.to, classes: Object.keys(p.grids) }; }) : [],
         grades: [1, 2, 3, 4, 5, 6].filter(function (x) { return gradePeriods_(sc, x).length; }) };
     } catch (e) { school = { error: '学校の設定を開けませんでした。教務に、共有（リンクを知っている全員）を確かめてもらってください。' }; }
@@ -461,6 +462,8 @@ function makeWeeks(from, to, abOverride, bunkatsu, ttName) {
     if (!Object.keys(grids).length) throw new Error('時間割がまだ読み込まれていません');
     list.forEach(function (w) { w.grids = grids; w.ttName = ttName; });
   }
+  // 教務が時間割を変えていたら、ひな形を書きなおす前に、もう作った週（今週から先）も新しくする（ひな形が前の時間割の目じるしなので）
+  if (sc) { var rf = refreshCore_(ss, sc, myGrade_(), bunkatsu); if (rf.changed) notes.push('作ってあった週も、新しい時間割に直しました（' + rf.changed + 'マス）'); notes = notes.concat(rf.notes); }
   if (!list.length) { if (notes.length) return { made: [], notes: notes }; throw new Error('作る週がありません。期間を確かめてください'); }
   var made = [], done = {};
   list.forEach(function (w) {   // ふだんの時間割のひな形（連絡帳が使う）。時間割の名前ごとに1回
@@ -496,10 +499,7 @@ function writeTemplates_(ss, grids, list, ttName) {
     return !isWeekName_(s.getName()) && norm_(s.getName()).indexOf('原本') >= 0 && Object.keys(shapeOf_(displayValues_(s, 4)).classes).length;
   })[0];
   if (!base) return notes;
-  var tabOf = function (name) {   // 「Ａ週 （後期）」のような全角・空白の名前も同じとみる
-    var key = norm_(name).replace(/\s/g, '');
-    return ss.getSheets().filter(function (s) { return norm_(s.getName()).replace(/\s/g, '') === key; })[0] || null;
-  };
+  var tabOf = function (name) { return templateTab_(ss, name); };
   ['A', 'B'].forEach(function (ab) {
     if (!list.some(function (w) { return w.ab === ab; })) return;
     var want = {};   // 組 → 曜日 → 校時 → 週案に書く教科
@@ -543,6 +543,129 @@ function writeTemplates_(ss, grids, list, ttName) {
     notes.push('ふだんの時間割のひな形「' + sh.getName() + '」を' + (made ? '作りました' : '書きなおしました') + '（連絡帳が「時」を書くときに使います。消さないでください）');
   });
   return notes;
+}
+
+/** 名前でタブをさがす。「Ａ週 （後期）」のような全角・空白の名前も同じとみる */
+function templateTab_(ss, name) {
+  var key = norm_(name).replace(/\s/g, '');
+  return ss.getSheets().filter(function (s) { return norm_(s.getName()).replace(/\s/g, '') === key; })[0] || null;
+}
+
+// ---------- 教務が時間割を変えたとき：もう作った週を新しくする ----------
+// 目じるしは、ふだんの時間割のひな形「A週（前期）」など（前の時間割が入っている）。
+// 週のタブのマスが、ひな形（前の時間割）と同じなら新しい時間割に書きかえる。ちがうマス（担任が手で直した）はそのまま。
+// 過ぎた週は直さない（今週から先）。直したあと、ひな形も新しい時間割にする。
+
+/** ひな形のタブの教科：{ '1組': { 月: { 朝: '', '1': '国語', … } } } */
+function gridOfTab_(sh) {
+  var vals = displayValues_(sh), shape = shapeOf_(vals), out = {};
+  Object.keys(shape.classes).forEach(function (c) {
+    var cl = shape.classes[c];
+    out[c] = {};
+    DAYS.forEach(function (day) { out[c][day] = {}; SLOTS.forEach(function (sl) { out[c][day][sl] = cl.rows[sl] ? norm_(at_(vals, cl.dayCols[day], cl.rows[sl])) : ''; }); });
+  });
+  return out;
+}
+
+/** 新しい時間割（週案に書く言葉） */
+function wantOf_(grids, ab) {
+  var want = {};
+  Object.keys(grids).forEach(function (c) {
+    want[c] = {};
+    DAYS.forEach(function (day) { want[c][day] = {}; SLOTS.forEach(function (sl) { want[c][day][sl] = norm_(toShuanWord_(grids[c][day][sl], ab)); }); });
+  });
+  return want;
+}
+
+/** ひな形と新しい時間割のちがうマスの数（ひな形がなければ -1） */
+function diffCount_(oldG, want) {
+  var n = 0;
+  Object.keys(want).forEach(function (c) {
+    if (!oldG[c]) return;
+    DAYS.forEach(function (day) { SLOTS.forEach(function (sl) { if (oldG[c][day][sl] !== want[c][day][sl]) n++; }); });
+  });
+  return n;
+}
+
+function todayIso_(ss) { return Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd'); }
+
+/** パネルに出す：教務が時間割を変えた期間と、新しくできる週の数 [{ name, weeks }] */
+function staleWeeks_(ss, sc, g, weeks) {
+  var ps = gradePeriods_(sc, g), thisMon = mondayOf_(todayIso_(ss)), out = [];
+  ps.forEach(function (p) {
+    var n = 0, any = false;
+    ['A', 'B'].forEach(function (ab) {
+      var tpl = templateTab_(ss, ab + '週（' + p.name + '）');
+      if (!tpl || !diffCount_(gridOfTab_(tpl), wantOf_(p.grids, ab))) return;
+      any = true;
+      weeks.forEach(function (w) {
+        var wp = periodFor_(ps, w.monday);
+        if (w.monday >= thisMon && wp && wp.name === p.name && (w.ab || 'A') === ab) n++;
+      });
+    });
+    if (any) out.push({ name: p.name, weeks: n });
+  });
+  return out;
+}
+
+/** パネルのボタン：作った週（今週から先）の時間割を新しくする */
+function refreshWeeks() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sc = school_(true), g = myGrade_();
+  if (!sc) throw new Error('学校の設定とつながっていません');
+  if (!g) throw new Error('先に①で学年を選んでください');
+  var r = refreshCore_(ss, sc, g, PropertiesService.getDocumentProperties().getProperty('bunkatsu') !== '0');
+  SpreadsheetApp.flush();
+  return r;
+}
+
+/** 本体。{ changed: 書きかえたマスの数, kept: 手で直してあったのでそのままにしたマスの数, weeks: [週の名前], notes } */
+function refreshCore_(ss, sc, g, bunkatsu) {
+  var out = { changed: 0, kept: 0, weeks: [], notes: [] };
+  if (!g) return out;
+  var ps = gradePeriods_(sc, g), thisMon = mondayOf_(todayIso_(ss)), weeks = existingWeeks_();
+  ps.forEach(function (p) {
+    ['A', 'B'].forEach(function (ab) {
+      var tplName = ab + '週（' + p.name + '）', tpl = templateTab_(ss, tplName);
+      if (!tpl) return;   // ひな形がない（まだこの時間割で週を作っていない）
+      var oldG = gridOfTab_(tpl), want = wantOf_(p.grids, ab);
+      if (!diffCount_(oldG, want)) return;   // 時間割は変わっていない
+      weeks.forEach(function (w) {
+        var wp = periodFor_(ps, w.monday);
+        if (w.monday < thisMon || !wp || wp.name !== p.name || (w.ab || 'A') !== ab) return;
+        var sh = ss.getSheetByName(w.name);
+        if (!sh) return;
+        var vals = displayValues_(sh), shape = shapeOf_(vals), n0 = out.changed;
+        Object.keys(shape.classes).forEach(function (c) {
+          var cl = shape.classes[c];
+          if (!want[c] || !oldG[c]) return;
+          var slotRows = {}; SLOTS.forEach(function (sl) { if (cl.rows[sl]) slotRows[cl.rows[sl]] = 1; });
+          DAYS.forEach(function (day, i) {
+            if (holidayName_(addDays_(w.monday, i))) return;   // 祝日（グレー）はさわらない
+            var col = cl.dayCols[day];
+            SLOTS.forEach(function (sl) {
+              var r = cl.rows[sl];
+              if (!r) return;
+              var o = oldG[c][day][sl], nw = want[c][day][sl], cur = norm_(at_(vals, col, r));
+              if (o === nw) return;
+              if (cur !== o) { if (cur !== nw) out.kept++; return; }   // 担任が手で直したマス
+              sh.getRange(r, col).setValue(nw);
+              out.changed++;
+              // 算数の「分割」（すぐ下のマス）
+              var below = r + 1, belowVal = norm_(at_(vals, col, below));
+              if (sl === '朝' || below > cl.lastRow || slotRows[below]) return;
+              if (o === '算数' && nw !== '算数' && belowVal === '分割') sh.getRange(below, col).setValue('').setBackground(null);
+              if (nw === '算数' && o !== '算数' && bunkatsu && belowVal === '') sh.getRange(below, col).setValue('分割').setBackground(BUNKATSU_YELLOW);
+            });
+          });
+        });
+        if (out.changed > n0) out.weeks.push(w.name);
+      });
+      out.notes = out.notes.concat(writeTemplates_(ss, p.grids, [{ ab: ab }], p.name));   // ひな形も新しい時間割に
+    });
+  });
+  if (out.kept) out.notes.push('手で直してあったマス（' + out.kept + 'マス）は、そのままにしました');
+  return out;
 }
 
 // ---------- 週案のタブを読む ----------
@@ -961,8 +1084,11 @@ var SIDEBAR_HTML = '<!doctype html><html><head><base target="_top"><meta charset
   ' $("h1").textContent="① 時間割（学校の設定から）";$("manual").style.display="none";' +
   ' $("schoolbox").innerHTML="<p class=help>"+esc(sc.name||"学校の設定")+"の時間割を、週ごとにその期間のもので入れます。</p><p>学年：<select id=grade><option value=\\"\\">選ぶ</option>"+[1,2,3,4,5,6].map(function(g){return"<option"+(g===sc.grade?" selected":"")+">"+g+"</option>"}).join("")+"</select> 年</p>"+' +
   '  (sc.grade?(sc.periods.length?"<table><tr><th>時間割</th><th>期間</th><th>組</th></tr>"+sc.periods.map(function(p){return"<tr><td>"+esc(p.name)+"</td><td>"+md(p.from)+"〜"+md(p.to)+"</td><td>"+esc(p.classes.join("・"))+"</td></tr>"}).join("")+"</table>":"<p class=ng>学校の設定に"+sc.grade+"年の時間割がまだありません</p>"):"<p class=ng>はじめに学年を選んでください（1回だけ）</p>")+' +
-  '  (sc.holidays.length?"<p class=help>休み："+sc.holidays.map(function(h){return esc(h.name)+" "+md(h.from)+"〜"+md(h.to)}).join("、")+"（作りません）</p>":"");' +
-  ' $("grade").onchange=function(){run("setGrade",[$("grade").value],function(){run("getState",[],function(s2){schoolView(s2.school);weeks()})})};return true}' +
+  '  (sc.holidays.length?"<p class=help>休み："+sc.holidays.map(function(h){return esc(h.name)+" "+md(h.from)+"〜"+md(h.to)}).join("、")+"（作りません）</p>":"")+' +
+  '  (sc.stale&&sc.stale.length?"<div style=\\"border:1px solid #e0a000;background:#fff8e0;padding:6px 8px;margin:8px 0\\"><p><b>教務が時間割を変えました</b>（"+sc.stale.map(function(x){return esc(x.name)}).join("・")+"）</p><p class=help>もう作ってある週（今週から先："+sc.stale.reduce(function(a,x){return a+x.weeks},0)+"週）の教科を、新しい時間割に直せます。手で直したマスと、過ぎた週はそのままです。</p><button class=primary id=refresh>作った週の時間割を新しくする</button></div>":"");' +
+  ' $("grade").onchange=function(){run("setGrade",[$("grade").value],function(){run("getState",[],function(s2){schoolView(s2.school);weeks()})})};' +
+  ' if($("refresh"))$("refresh").onclick=function(){if(busy)return;var b=$("refresh");b.disabled=true;b.textContent="直しています…";$("msg").innerHTML="";run("refreshWeeks",[],function(r){$("msg").innerHTML="<p><b>"+(r.changed?"直しました："+esc(r.weeks.join("、"))+"（"+r.changed+"マス）":"直すマスはありませんでした")+"</b></p>"+r.notes.map(function(x){return"<p class=help>"+esc(x)+"</p>"}).join("");run("getState",[],function(s2){schoolView(s2.school);weeks()})})};' +
+  ' return true}' +
   'run("getState",[],function(s){CL=s.classes;schoolView(s.school);' +
   ' $("classes").innerHTML=CL.map(function(c){return"<b>"+c+"</b><textarea id=\\"ta"+c+"\\" placeholder=\\""+c+"の時間割をここに貼る\\"></textarea><div id=\\"tt"+c+"\\"></div>"}).join("");' +
   ' CL.forEach(function(c){var t=$("ta"+c);t.value=s.text[c];var tm;t.oninput=function(){clearTimeout(tm);tm=setTimeout(function(){check(c)},500)};if(s.text[c])check(c)});' +
