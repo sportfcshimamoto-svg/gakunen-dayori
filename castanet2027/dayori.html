@@ -34,6 +34,9 @@
   .ws-pages a.on { color: #1f3a5f; border-bottom-color: #1f3a5f; }
   .ws-pages a:not(.on):hover { color: #1d2430; border-bottom-color: #ddd5c4; }
   .ws-pages .ico { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  /* 教務用は教務の先生だけ：右はしに細い線で区切り、「教務専用」の印（jisu.css と同じ。11/30） */
+  .ws-pages a[href$="kyomu.html"] { margin-left: auto; padding-left: 20px; box-shadow: inset 1px 0 0 #ddd5c4; }
+  .ws-pages a[href$="kyomu.html"]::before { content: "教務専用"; display: inline-block; margin-right: 8px; padding: 1px 6px 0; border: 1px solid #1f3a5f; border-radius: 3px; color: #1f3a5f; font-size: 10px; font-weight: 700; letter-spacing: .14em; line-height: 1.5; vertical-align: 2px; }
   @media (max-width: 600px) { .ws-bar { padding: 0 16px; } .ws-bar .brand { font-size: 16px; letter-spacing: .06em; } .ws-pages { gap: 4px 16px; } .ws-pages a { font-size: 14px; } }
 </style>
 <header class="topbar">

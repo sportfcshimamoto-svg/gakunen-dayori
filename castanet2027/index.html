@@ -115,16 +115,20 @@
   .t-note .art { right: 22px; top: 22px; width: 84px; }
   /* 時数表・時間割は年に数回なので、いちばん下に控えめに2つ並べる */
   .t-year { grid-column: span 6; }
-  .t-tt { grid-column: span 6; grid-row: span 1; background: #eef1f6; color: var(--ink); border: 1px solid #d5dce8; }
-  .t-tt .freq, .t-tt .go { color: var(--ai); }
-  .t-tt h2 { font-size: 21px; }
-  .t-tt p { color: var(--sub); }
-  .t-tt .art { right: 24px; top: 24px; width: 76px; }
-  .t-tt .freq, .t-tt h2, .t-tt p { padding-right: 96px; }
+  /* 教務用は教務の先生だけ：タイルにはせず、時数表の右下に小さな札（細い藍の枠・説明と飾りは出さない。11/30） */
+  .t-tt { grid-column: span 6; align-self: end; justify-self: end; min-height: 0; flex-direction: row; align-items: center; gap: 14px;
+    padding: 10px 14px 10px 18px; border-radius: 10px; background: transparent; color: var(--ai); border: 1px solid rgba(31,58,95,.45); }
+  .t-tt:hover { transform: none; box-shadow: none; background: rgba(31,58,95,.05); }
+  .t-tt .freq { color: var(--ai); font-size: 10px; letter-spacing: .2em; }
+  .t-tt .freq .en { display: none; }
+  .t-tt h2 { margin: 0; font-size: 15px; font-family: inherit; font-weight: 700; letter-spacing: .06em; }
+  .t-tt p, .t-tt .art { display: none; }
+  .t-tt .go { margin: 0; padding: 0; font-size: 12px; color: var(--ai); }
+  .t-tt .go i { width: 24px; height: 24px; }
 
   .t-note .freq, .t-note h2, .t-note p { padding-right: 104px; }
   .t-year .freq, .t-year h2, .t-year p { padding-right: 96px; }
-  @media (max-width: 420px) { .freq .en { display: none; } .t-note .art, .t-month .art, .t-year .art, .t-tt .art { width: 56px; } .t-note .freq, .t-note h2, .t-note p, .t-month .freq, .t-month h2, .t-month p, .t-year .freq, .t-year h2, .t-year p, .t-tt .freq, .t-tt h2, .t-tt p { padding-right: 64px; } }
+  @media (max-width: 420px) { .freq .en { display: none; } .t-note .art, .t-month .art, .t-year .art { width: 56px; } .t-note .freq, .t-note h2, .t-note p, .t-month .freq, .t-month h2, .t-month p, .t-year .freq, .t-year h2, .t-year p { padding-right: 64px; } }
 
   /* 年度はじめに1回：はじめの設定（いちばん上に横長・細め） */
   .t-setup { grid-column: span 12; grid-row: span 1; min-height: 0; flex-direction: row; align-items: center; gap: 28px; padding: 22px 32px; background: #fff; color: var(--ink); border: 2px solid var(--ai); }
@@ -237,7 +241,7 @@
 
     <!-- 教務用：学校の設定・イデア・スプレッドシート自動変換 -->
     <a class="tile t-tt" href="kyomu.html">
-      <div class="freq"><span class="en">FOR KYOMU</span> <b>教務用</b></div>
+      <div class="freq"><span class="en">STAFF ONLY</span> <b>教務専用</b></div>
       <h2>教務用</h2>
       <p>学校の設定（時間割・休み・行事予定）を作って先生に送る。<br>イデアのtxtを時間割のスプレッドシートに。</p>
       <span class="go"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>開く</span>

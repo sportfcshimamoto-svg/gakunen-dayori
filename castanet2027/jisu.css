@@ -113,3 +113,7 @@ details.manual > summary { cursor: pointer; margin: 4px 0; }
 /* hidden をつけた部品は、display の指定があってもかくす */
 [hidden] { display: none !important; }
 .genpon-line { margin: 8px 0; line-height: 2.2; }
+
+/* 教務用のタブは教務の先生だけが使う：右はしに細い線で区切り、藍の小さな「教務専用」の印をつける（色の面にはしない。11/30） */
+.pages a[href="kyomu.html"] { margin-left: auto; padding-left: 20px; box-shadow: inset 1px 0 0 var(--line); }
+.pages a[href="kyomu.html"]::before { content: "教務専用"; display: inline-block; margin-right: 8px; padding: 1px 6px 0; border: 1px solid var(--accent); border-radius: 3px; color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .14em; line-height: 1.5; vertical-align: 2px; }

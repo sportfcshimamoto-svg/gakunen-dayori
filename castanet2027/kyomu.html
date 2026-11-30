@@ -61,18 +61,8 @@
     <p class="help">このリンクは、カスタネットの公開ページには書きこみません。学校の中だけで渡してください。</p>
   </section>
 
-  <section class="step off" id="s5">
-    <h2><span class="num">5</span>週案・連絡帳の原本につなぐ（1回だけ）</h2>
-    <p>原本に学校の設定をつないでおくと、原本をコピーした先生は時間割を貼らなくてよくなります（コピーにも、つないだことが残ります）。</p>
-    <ol>
-      <li>週案の原本を開き、メニュー「<b>週案</b>」→「<b>学校の設定をつなぐ</b>」→ 学校の設定のリンクを <b>Ctrl + V</b> →「OK」</li>
-      <li>連絡帳の原本も、メニュー「<b>連絡帳</b>」→「<b>学校の設定をつなぐ</b>」で同じようにする</li>
-    </ol>
-    <div class="row"><a class="btn" href="https://docs.google.com/spreadsheets/d/1XfJo83STM8VIpnBJ2wmzNmyU6_0LnXc8r50TiFJxEWw/edit" target="_blank" rel="noopener">週案の原本を開く</a><a class="btn" href="https://docs.google.com/spreadsheets/d/1S67vte3REjmx7pnh8IEH-NaT71IJefxD4h2E4eMco08/edit" target="_blank" rel="noopener">連絡帳の原本を開く</a></div>
-    <div class="row"><button id="copy-url">学校の設定のリンクをコピー</button><span id="url-msg" class="help"></span></div>
-  </section>
   <section class="step">
-    <h2><span class="num">6</span>週案・連絡帳のプログラムを新しくする（直したときだけ）</h2>
+    <h2><span class="num">5</span>週案・連絡帳のプログラムを新しくする（直したときだけ）</h2>
     <p>カスタネットのプログラムが新しくなったときだけ、週案・連絡帳の<b>原本</b>に貼りなおします。先生たち（担任）はしなくてよいです。</p>
     <div class="row"><button id="copy-shuan" class="primary" disabled>読み込み中…</button><a class="btn" href="https://docs.google.com/spreadsheets/d/1XfJo83STM8VIpnBJ2wmzNmyU6_0LnXc8r50TiFJxEWw/edit" target="_blank" rel="noopener">週案の原本を開く</a><span id="msg-shuan" class="help"></span></div>
     <div class="row"><button id="copy-renraku" class="primary" disabled>読み込み中…</button><a class="btn" href="https://docs.google.com/spreadsheets/d/1S67vte3REjmx7pnh8IEH-NaT71IJefxD4h2E4eMco08/edit" target="_blank" rel="noopener">連絡帳の原本を開く</a><span id="msg-renraku" class="help"></span></div>
@@ -82,6 +72,19 @@
       <li><b>Ctrl + V</b> で貼り、上の 💾（保存）を押す</li>
       <li>原本のタブにもどって読み込みなおす（許可を聞かれたら：「承認が必要です」と出たら「権限を確認」→ 自分のアカウント →（「確認されていません」と出たら「詳細」→「移動」）→「許可」）</li>
     </ol>
+  </section>
+  <section class="step off" id="s5">
+    <details>
+      <summary><b>ふだんはしません：</b>週案・連絡帳の原本を学校の設定につなぐ（学校の設定を新しいファイルにしたとき／原本を一から作ったとき）</summary>
+      <p class="help">今の原本はもうつないであります（原本をコピーした週案・連絡帳にも残ります）。つないである原本のメニューには「学校の設定をつなぐ」は出ません。学校の設定を新しいファイルにしたときは、つなぎなおしの方法をあらためて用意します。</p>
+      <p>原本に学校の設定をつないでおくと、原本をコピーした先生は時間割を貼らなくてよくなります（コピーにも、つないだことが残ります）。</p>
+      <ol>
+        <li>週案の原本を開き、メニュー「<b>週案</b>」→「<b>学校の設定をつなぐ</b>」→ 学校の設定のリンクを <b>Ctrl + V</b> →「OK」</li>
+        <li>連絡帳の原本も、メニュー「<b>連絡帳</b>」→「<b>学校の設定をつなぐ</b>」で同じようにする</li>
+      </ol>
+      <div class="row"><a class="btn" href="https://docs.google.com/spreadsheets/d/1XfJo83STM8VIpnBJ2wmzNmyU6_0LnXc8r50TiFJxEWw/edit" target="_blank" rel="noopener">週案の原本を開く</a><a class="btn" href="https://docs.google.com/spreadsheets/d/1S67vte3REjmx7pnh8IEH-NaT71IJefxD4h2E4eMco08/edit" target="_blank" rel="noopener">連絡帳の原本を開く</a></div>
+      <div class="row"><button id="copy-url">学校の設定のリンクをコピー</button><span id="url-msg" class="help"></span></div>
+    </details>
   </section>
 </main>
 <script type="module" src="kyomu.js"></script>
