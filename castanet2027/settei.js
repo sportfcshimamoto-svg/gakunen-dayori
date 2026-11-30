@@ -3,7 +3,9 @@
 //  3 行事予定のリンク … 学年だよりと同じ場所（gakunen-dayori:v1:sheet）に覚える
 //  4 カリキュラム … 学年だよりと同じ場所（gakunen-dayori:curriculum の学年ごと）に覚える
 //  ★ 学校の設定（教務のスプレッドシート）… 教務が送るリンク（settei.html#school=ID）で開くと、ID を castanet:school に覚えて、開くたびに読みなおす。
-//     学年を選ぶと、クラスの数・時間割（今の期間）・行事予定・カリキュラム・連絡帳の決まりを学校の設定から入れる（手で入れる欄は閉じる）
+//     学年を選ぶと、クラスの数・時間割（今の期間）・行事予定・カリキュラム・連絡帳の決まりを学校の設定から入れる
+//  2027版は「教務が学校の設定を入れる」のが前提。担任が手で入れる欄（2〜5・クラスの数・設定コード）は出さない。
+//     学校の設定を読めるまでは ★ だけを見せる（11/30 先生「担任が個別の設定を入れることはない」）
 import { extractCurriculumHtml } from '../lib/curriculum-paste.js';
 import { sheetIdOf, fetchSchool, classCount, gridToTsv, currentPeriod, applyCurriculum } from './school.js';
 
@@ -221,7 +223,7 @@ function saveSchoolId(id, extra) { try { localStorage.setItem(SCHOOL_KEY, JSON.s
 async function readSchool() {
   const id = schoolSaved().id;
   if (!id) {
-    $('school-state').innerHTML = '<p class="school-state-ng">学校の設定がまだです。</p><p class="help">教務から届いたリンク（メールなど）を押して、このページを開きなおしてください。下に、そのリンクか学校の設定のリンクを貼っても入ります。</p>';
+    $('school-state').innerHTML = '<p class="school-state-ng">学校の設定がまだです。</p><p class="help">教務から届いたリンク（メールなど）を押して、このページを開きなおしてください。下に、そのリンクを貼っても入ります。</p>';
     $('school-paste').open = true; drawAll(); return;
   }
   $('school-url').value = `https://docs.google.com/spreadsheets/d/${id}/edit`;
@@ -277,7 +279,7 @@ function drawAll() {
   // 1 学年・組
   $('grade').value = g || '';
   const n = sc && g ? classCount(sc, g) : 0;
-  $('classes-wrap').hidden = !!n; $('my-wrap').hidden = !n;
+  $('classes-wrap').hidden = true; $('my-wrap').hidden = !n;   // クラスの数は学校の設定から（手で選ばない）
   if (n) {
     const p = currentPeriod(sc, todayIso());
     const who = (k) => { const c = p && p.classes.find((x) => x.grade === g && x.cls === k); return c && c.teacher ? `（${c.teacher}）` : ''; };
@@ -285,8 +287,7 @@ function drawAll() {
     $('myclass').value = s.myClass || '';
     $('basic-help').textContent = `${g}年は${n}クラスです（学校の設定から）。学年だよりの学年も、この学年にそろえます。`;
   } else {
-    $('classes').value = s.classes || '';
-    $('basic-help').textContent = sc && g ? `学校の設定の時間割に${g}年のクラスがありません。クラスの数を選んでください。` : '学年だよりの学年も、この学年にそろえます。';
+    $('basic-help').innerHTML = sc && g ? `<span class="ng">学校の設定の時間割に${g}年のクラスがありません。教務に伝えてください。</span>` : '学年だよりの学年も、この学年にそろえます。';
   }
   // 2 時間割
   const ttAuto = !!(sc && g && s.ttFrom && n);
@@ -314,17 +315,19 @@ function drawAll() {
   drawRenraku();
   // 7 週案・連絡帳
   $('genpon-title').textContent = sc ? '週案と連絡帳をもらう' : '週案・連絡帳';
-  $('code-man').hidden = !!sc;   // 設定コードは、学校の設定がないときだけ
+  $('code-man').hidden = true;   // 設定コードは使わない（2027版は学校の設定から）
   $('code-auto').innerHTML = sc
     ? `<p class="genpon-line"><a class="btn primary" href="${SHUAN_COPY}" target="_blank" rel="noopener">週案の原本をコピーする</a> 開いたら、メニュー「<b>週案</b>」→「<b>週のタブを作る</b>」で学年と期間を選ぶ</p>` +
       `<p class="genpon-line"><a class="btn primary" href="${RENRAKU_COPY}" target="_blank" rel="noopener">連絡帳の原本をコピーする</a> 開いたら、メニュー「<b>連絡帳</b>」→「<b>はじめに：週案をつなぐ</b>」で週案のリンク（上のアドレス）を貼る</p>` +
       '<p class="help">時間割と連絡帳の決まりは自動で入ります。はじめて動かすときは「許可」を聞かれるので、許可してからもう一度メニューを押します。</p>'
     : '<p>学校の設定を読むと、週案・連絡帳は原本をコピーするだけになります。</p>';
 
-  // 学校の設定から入ったら、担任がすることだけ見せる（2〜5は隠す。まだ入っていないものがあるときだけ1行で知らせる）
+  // 担任がすることだけ見せる。2〜5（手で入れる欄）はいつも隠し、まだ入っていないものがあるときだけ1行で知らせる。
+  // 学校の設定を読めていないときは ★ だけ（教務から届いたリンクで開きなおす）
   const compact = !!(sc && g && n && s.myClass);
   const missing = [['時間割', ttAuto], ['行事予定', evAuto], ['カリキュラム', curAuto], ['連絡帳の決まり', rAuto]].filter(([, ok]) => !ok).map(([k]) => k);
-  document.querySelectorAll('[data-detail]').forEach((el) => { el.hidden = compact; });
+  document.querySelectorAll('#settei > section.step:not(.school-box)').forEach((el) => { el.hidden = !sc; });
+  document.querySelectorAll('[data-detail]').forEach((el) => { el.hidden = true; });
   $('auto-sum').hidden = !(compact && missing.length);
   if (compact && missing.length) {
     $('auto-sum').innerHTML = `<p class="help">${missing.join('・')}は、教務がまだ学校の設定に入れていません。入ると、自動で入ります（することはありません）。</p>`;

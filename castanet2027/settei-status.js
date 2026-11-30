@@ -54,15 +54,26 @@
   var s = load(), st = status(s);
   var school = null;
   try { school = JSON.parse(localStorage.getItem('castanet:school')); } catch (e) { school = null; }
-  if (school && school.id) {   // 学校の設定を読んだ先生：原本をコピーするだけ（設定コードはいらない）
+  if (school && school.id && s.grade && s.myClass) {   // はじめの設定がすんだ先生：原本をコピーするだけ（設定コードはいらない）
     box.innerHTML = '<h2><span class="num">★</span>はじめの設定</h2>' +
       '<p class="settei-state done">学校の設定：' + (school.name ? String(school.name).replace(/</g, '&lt;') + ' ' : '') + '読みこみずみ ✓</p>' +
       (forWhat === '週案'
         ? '<p>上の原本をコピーするだけで、時間割は学校の設定から入ります。メニュー「<b>週案</b>」→「<b>週のタブを作る</b>」のパネルで、はじめに<b>学年</b>を選びます（1回だけ）。</p>'
-        : '<p>上の原本をコピーして、下の4「<b>週案をつなぐ</b>」をするだけです。連絡帳の決まりは、学校の設定の、週案で選んだ学年のものが入ります。</p>') +
-      '<p class="help">原本が学校の設定につながっていないときは、<a href="settei.html">はじめの設定</a>のページのいちばん下の「設定コード」を使います。</p>';
+        : '<p>上の原本をコピーして、下の1「<b>週案をつなぐ</b>」をするだけです。連絡帳の決まりは、学校の設定の、週案で選んだ学年のものが入ります。</p>');
     return;
   }
+  // 2027版は学校の設定が前提（設定コードは使わない。11/30）。はじめの設定がまだの先生には、先にはじめの設定へ案内するだけ
+  // （いちばん上に出して、原本のコピーや使い方は隠す。11/30 先生「まず、はじめの設定をしないといけなくない？」）
+  box.innerHTML = '<h2><span class="num">★</span>先に「はじめの設定」をしてください</h2>' +
+    '<p class="settei-state todo">はじめの設定がまだです</p>' +
+    (school && school.id
+      ? '<p><b>はじめの設定</b>のページで、学年と組を選んでください。そこで' + forWhat + 'の原本ももらえます。</p>'
+      : '<p>教務から届いたリンク（メールなど）を押して<b>はじめの設定</b>のページを開き、学年と組を選んでください。そこで' + forWhat + 'の原本ももらえます。</p>') +
+    '<p><a class="btn primary" href="settei.html">はじめの設定のページへ</a></p>';
+  var main = box.parentNode;
+  main.insertBefore(box, main.firstElementChild);
+  Array.prototype.forEach.call(main.children, function (el) { if (el !== box) el.hidden = true; });
+  return;
   var need = forWhat === '週案' ? st.basic && st.tt : st.basic && st.renraku;
   var mark = function (ok, label) { return '<li class="' + (ok ? 'ok' : 'ng') + '">' + (ok ? '✓ ' : '✕ ') + label + '</li>'; };
   var list = forWhat === '週案'

@@ -28,6 +28,8 @@ var DEFAULT_SETTINGS = {
   items: [{ subject: '体育', item: '体そう服' }],       // 次の日にこの教科があるとき（月曜セットの日は書かない）
 };
 var EXTRA_KINDS = ['音', '連'];   // 週案の宿題の下の行。中身がある日だけ、連絡帳にその行を作る（「し」と「持」のあいだ）
+// 週案の見出しは「音読」「連絡」（11/30）。前の「音」「連」も読む。連絡帳の見出しは「音」「連」のまま
+var EXTRA_LABEL = { '音': '音', '音読': '音', '連': '連', '連絡': '連' };
 var AHEAD_WEEKS = 6;                                            // 10分ごとに週案と見比べるのは、今週から何週先まで（タブは週案にある週をすべて作る）
 var MARU = ['', '①', '②', '③', '④', '⑤', '⑥'];
 
@@ -874,7 +876,7 @@ function shapeOf_(vals) {
         // 宿題の下の「音」「連」の行（週案のメニュー「5年生の形にそろえる」で足す行）
         for (var r2 = r + 1; r2 <= Math.min(maxR, r + 3); r2++) {
           var l2 = norm_(at_(vals, cl.labelCol, r2));
-          if (EXTRA_KINDS.indexOf(l2) >= 0 && !cl.rows[l2]) cl.rows[l2] = r2;
+          if (EXTRA_LABEL[l2] && !cl.rows[EXTRA_LABEL[l2]]) cl.rows[EXTRA_LABEL[l2]] = r2;
         }
         break;
       }

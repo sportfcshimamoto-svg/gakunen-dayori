@@ -13,7 +13,7 @@
 <style>
   /* デザインの考え方（グラフィックデザイン・編集デザインの考え方を取り入れる）
      ・紙のような生成り色の地に、墨色の文字。見出しは明朝、本文はゴシック（明朝＝上品・編集的、ゴシック＝読みやすい）
-     ・大きさの差で「よく使う順」を見せる（ベントー型の格子）：毎週の週案が一番大きく、毎月の学年だより、年に数回の時数表は小さく
+     ・大きさの差で「よく使う順」を見せる（ベントー型の格子）：アプリを開くことがいちばん多い学年だより（月に数回）が一番大きく、はじめに1回の週案・連絡帳は中くらい、年に3回の時数表・教務用は小さく
      ・余白は「間」としてたっぷりとる。飾りは幾何学の形を少しだけ（カレンダーの点・紙の線・升目）
      ・色は藍・朱・松葉の3色を、面積をしぼって使う
      ・見た目の順番と、キーボードで選ぶ順番をそろえる */
@@ -85,21 +85,20 @@
   .tile:hover .go i { transform: translateX(4px); }
   .art { position: absolute; pointer-events: none; }
 
-  /* 毎週：週案（いちばん大きい・藍） */
-  .t-week { grid-column: span 7; grid-row: span 2; background: var(--ai); color: #f3efe6; }
-  .t-week .freq { color: #b9c7dc; }
-  .t-week h2 { font-size: clamp(28px, 3.4vw, 40px); }
-  .t-week p { color: #d3dcea; font-size: 15px; }
-  .t-week .art { right: -30px; bottom: -30px; width: 330px; opacity: .9; }
-  .t-week .sub { position: relative; z-index: 1; margin-top: 18px; font-size: 13px; color: #b9c7dc; }
-  .t-week .sub span { border-bottom: 1px solid rgba(185,199,220,.5); }
+  /* 月に数回：学年だより（いちばん大きい・朱）。週案・連絡帳は、つないだあとはスプレッドシートを直接開くのでアプリは開かない */
+  .t-month { grid-column: span 7; grid-row: span 2; background: var(--shu); color: #fff8f3; }
+  .t-month .freq { color: #fbd9c9; }
+  .t-month h2 { font-size: clamp(28px, 3.4vw, 40px); }
+  .t-month p { color: #fde7dc; font-size: 15px; }
+  .t-month .art { right: -10px; bottom: -14px; width: 230px; opacity: .95; }
 
-  /* 毎月：学年だより（朱） */
-  .t-month { grid-column: span 5; grid-row: span 1; background: var(--shubg); color: var(--ink); border: 1px solid #f0d6c9; }
-  .t-month .freq, .t-month .go { color: var(--shu); }
-  .t-month h2 { font-size: 26px; }
-  .t-month p { color: var(--sub); }
-  .t-month .art { right: 22px; top: 22px; width: 92px; }
+  /* はじめに1回：週案（藍・連絡帳と同じ大きさ） */
+  .t-week { grid-column: span 5; grid-row: span 1; background: #e3eaf3; color: var(--ink); border: 1px solid #c9d4e5; }
+  .t-week .freq, .t-week .go { color: var(--ai); }
+  .t-week h2 { font-size: 26px; }
+  .t-week p { color: var(--sub); }
+  .t-week .art { right: 18px; top: 18px; width: 92px; }
+  .t-week .freq, .t-week h2, .t-week p { padding-right: 104px; }
 
   /* 年に数回：時数表（松葉・控えめ） */
   .t-year { grid-column: span 5; grid-row: span 1; background: #fbf9f4; color: var(--ink); border: 1px solid var(--line); }
@@ -124,7 +123,6 @@
   .t-tt .freq, .t-tt h2, .t-tt p { padding-right: 96px; }
 
   .t-note .freq, .t-note h2, .t-note p { padding-right: 104px; }
-  .t-month .freq, .t-month h2, .t-month p { padding-right: 110px; }
   .t-year .freq, .t-year h2, .t-year p { padding-right: 96px; }
   @media (max-width: 420px) { .freq .en { display: none; } .t-note .art, .t-month .art, .t-year .art, .t-tt .art { width: 56px; } .t-note .freq, .t-note h2, .t-note p, .t-month .freq, .t-month h2, .t-month p, .t-year .freq, .t-year h2, .t-year p, .t-tt .freq, .t-tt h2, .t-tt p { padding-right: 64px; } }
 
@@ -144,9 +142,9 @@
     .hero { grid-template-columns: 1fr; gap: 16px; padding: 36px 0 32px; }
     .bento { grid-template-columns: 1fr; gap: 16px; }
     .t-week, .t-note, .t-month, .t-year, .t-tt { grid-column: auto; grid-row: auto; }
-    .t-week { min-height: 340px; }
+    .t-month { min-height: 300px; }
     .tile { padding: 26px 24px; }
-    .t-week .art { width: 240px; }
+    .t-month .art { width: 180px; }
   }
   @media (prefers-reduced-motion: reduce) { .tile, .go i { transition: none; } .tile:hover { transform: none; } }
 </style>
@@ -176,7 +174,21 @@
       <span class="go"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>開く</span>
     </a>
 
-    <!-- 毎週：週案自動入力 -->
+    <!-- 月に数回：学年だより作成（いちばん大きい） -->
+    <a class="tile t-month" href="dayori.html">
+      <div class="freq"><span class="en">MONTHLY</span> <b>月に数回</b></div>
+      <h2>学年だより作成</h2>
+      <p>行事予定・カリキュラム・写真から、A4・2ページの学年だより（Word）を作ります。</p>
+      <span class="go"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>開く</span>
+      <!-- 飾り：重なった紙 -->
+      <svg class="art" viewBox="0 0 92 92" aria-hidden="true">
+        <rect x="22" y="6" width="56" height="72" rx="6" fill="#f3d3c3"/>
+        <rect x="12" y="14" width="56" height="72" rx="6" fill="#fff" stroke="#e7b9a3"/>
+        <path d="M22 30h30M22 40h36M22 50h24M22 60h32" stroke="#c4502f" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+      </svg>
+    </a>
+
+    <!-- はじめに1回：週案自動入力 -->
     <a class="tile t-week" href="menu.html">
       <div class="freq"><span class="en">SET UP ONCE</span> <b>はじめに1回</b></div>
       <h2>週案自動入力</h2>
@@ -184,8 +196,8 @@
       <span class="go"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>開く</span>
       <!-- 飾り：カレンダーの点の格子 -->
       <svg class="art" viewBox="0 0 300 300" aria-hidden="true">
-        <g fill="none" stroke="rgba(243,239,230,.18)" stroke-width="1.5"><circle cx="150" cy="150" r="148"/><circle cx="150" cy="150" r="108"/></g>
-        <g fill="rgba(243,239,230,.28)">
+        <g fill="none" stroke="#b8c6da" stroke-width="1.5"><circle cx="150" cy="150" r="148"/><circle cx="150" cy="150" r="108"/></g>
+        <g fill="#8fa5c4">
           <circle cx="90" cy="110" r="7"/><circle cx="120" cy="110" r="7"/><circle cx="150" cy="110" r="7"/><circle cx="180" cy="110" r="7"/><circle cx="210" cy="110" r="7"/>
           <circle cx="90" cy="140" r="7"/><circle cx="120" cy="140" r="7"/><circle cx="180" cy="140" r="7"/><circle cx="210" cy="140" r="7"/>
           <circle cx="90" cy="170" r="7"/><circle cx="120" cy="170" r="7"/><circle cx="150" cy="170" r="7"/><circle cx="180" cy="170" r="7"/><circle cx="210" cy="170" r="7"/>
@@ -211,23 +223,9 @@
       </svg>
     </a>
 
-    <!-- 毎月：学年だより作成 -->
-    <a class="tile t-month" href="dayori.html">
-      <div class="freq"><span class="en">MONTHLY</span> <b>毎月</b></div>
-      <h2>学年だより作成</h2>
-      <p>行事予定・カリキュラム・写真から、A4・2ページの学年だより（Word）を作ります。</p>
-      <span class="go"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>開く</span>
-      <!-- 飾り：重なった紙 -->
-      <svg class="art" viewBox="0 0 92 92" aria-hidden="true">
-        <rect x="22" y="6" width="56" height="72" rx="6" fill="#f3d3c3"/>
-        <rect x="12" y="14" width="56" height="72" rx="6" fill="#fff" stroke="#e7b9a3"/>
-        <path d="M22 30h30M22 40h36M22 50h24M22 60h32" stroke="#c4502f" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-      </svg>
-    </a>
-
     <!-- 年に数回：授業時数算出シート自動入力 -->
     <a class="tile t-year" href="jisu.html">
-      <div class="freq"><span class="en">A FEW TIMES A YEAR</span> <b>年に2〜3回</b></div>
+      <div class="freq"><span class="en">A FEW TIMES A YEAR</span> <b>年に3回</b></div>
       <h2>授業時数算出シート自動入力</h2>
       <p>週案の教科をコピーして、<br>授業時数算出シート（Excel）に1回貼るだけ。</p>
       <span class="go"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>開く</span>

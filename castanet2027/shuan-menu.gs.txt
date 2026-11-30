@@ -185,6 +185,9 @@ function holidayOf_(holidays, monday) {
 
 // ---------- 5年生の形にそろえる：「○組」の見出し、宿題の行、その下の「音」「連」の行（連絡帳の「音」「連」に書く） ----------
 var EXTRA_ROWS = ['音', '連'];
+// 週案の見出しは「音読」「連絡」（11/30）。前の「音」「連」も読む。足すときは「音読」「連絡」と書く
+var EXTRA_LABEL = { '音': '音', '音読': '音', '連': '連', '連絡': '連' };
+var EXTRA_TITLE = { '音': '音読', '連': '連絡' };
 
 /** メニュー：週案を5年生の形にそろえる。
  *  すべての表のタブ（過去の週も）：①月曜の左のマスが空なら「1組」「2組」…を入れる ②タブの名前の「～」をとって「8月25日」の形に
@@ -365,7 +368,7 @@ function addExtraRows_(sh) {
       EXTRA_ROWS.slice(0, EXTRA_ROWS.indexOf(lab)).forEach(function (l) { if (cl.rows[l]) after = Math.max(after, cl.rows[l]); });
     });
     var row = insertPlainRow_(sh, after);
-    names.forEach(function (c) { if (!shape.classes[c].rows[lab]) sh.getRange(row, shape.classes[c].labelCol).setValue(lab); });
+    names.forEach(function (c) { if (!shape.classes[c].rows[lab]) sh.getRange(row, shape.classes[c].labelCol).setValue(EXTRA_TITLE[lab]); });
     added = true;
   });
   return added;
@@ -746,7 +749,7 @@ function shapeOf_(vals) {
       if (/^(朝学|朝学習|モジュール)$/.test(lab)) cl.rows['朝'] = r;
       else if (/^[1-6](\.0+)?$/.test(lab)) cl.rows[String(parseInt(lab, 10))] = r;
       else if (lab === '宿題') cl.rows['宿題'] = r;
-      else if (EXTRA_ROWS.indexOf(lab) >= 0 && cl.rows['宿題'] && !cl.rows[lab]) cl.rows[lab] = r;   // 宿題の下の「音」「連」
+      else if (EXTRA_LABEL[lab] && cl.rows['宿題'] && !cl.rows[EXTRA_LABEL[lab]]) cl.rows[EXTRA_LABEL[lab]] = r;   // 宿題の下の「音読」「連絡」（前の「音」「連」も）
     }
     cl.firstRow = cl.rows['朝'] || cl.rows['1'] || 0;
     cl.lastRow = Math.max(cl.rows['宿題'] || 0, cl.rows['6'] ? cl.rows['6'] + 2 : 0);
