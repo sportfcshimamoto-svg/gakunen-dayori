@@ -80,7 +80,7 @@ function parseTimetable(text) {
     if (!vals.some(Boolean)) continue;
     let slot = null;
     others.forEach((v) => { const m = /^([1-6])(校時|時間目)?$/.exec(v); if (m && !slot) slot = m[1]; });
-    if (!slot && !Object.keys(found).length) slot = '朝';
+    if (!slot && !Object.keys(found).length && isMorningRow(others, vals)) slot = '朝';
     if (!slot || found[slot]) continue;
     found[slot] = true;
     DAYS.forEach((d, k) => { grid[d][slot] = vals[k]; });
@@ -88,6 +88,12 @@ function parseTimetable(text) {
   const missing = ['1', '2', '3', '4', '5', '6'].filter((x) => !found[x]);
   if (missing.length === 6) return { ok: false, reason: '1〜6校時の行が見つかりません。左の「1」「2」…の列もいっしょにコピーしてください' };
   return { ok: true, grid, warnings: missing.length ? [missing.join('・') + '校時の行が見つかりませんでした'] : [] };
+}
+/** 朝学とみてよい行か。日付の行（「1月4日」「1/4」）や、左に「児童」「教員」「日程」など朝学でない名前がある行はのぞく */
+function isMorningRow(others, vals) {
+  const label = others.filter(Boolean)[0] || '';
+  if (label && !/朝|モジュール/.test(label)) return false;
+  return !vals.filter(Boolean).every((v) => /^(\d{4}[\/\-年])?\d{1,2}[\/\-月]\d{1,2}日?(\(.\))?$/.test(v) || /^\d{1,2}日$/.test(v));
 }
 function ttView(text) {
   if (!text.trim()) return '';
