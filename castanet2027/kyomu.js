@@ -26,7 +26,7 @@ async function check() {
   $('msg').innerHTML = '<span class="ok">読めました。中身を確かめてください</span>';
   $('ok-school').textContent = '確かめずみ ✓';
   const grades = [1, 2, 3, 4, 5, 6];
-  const tt = s.periods.map((p) => (!p.from && !p.classes.length) ? `<li><b>${esc(p.name)}</b>：まだ入っていません（期間と時間割を入れると使われます）</li>`
+  const tt = s.periods.map((p) => (!p.from && !p.classes.length) ? `<li><b>${esc(p.name)}</b>：まだ入っていません（「学校」タブにリンクと期間を入れると使われます）</li>`
     : `<li><b>${esc(p.name)}</b>（${md(p.from)}〜${md(p.to)}）：${grades.map((g) => classCount({ periods: [p] }, g)).map((n, i) => n ? `${i + 1}年${n}クラス` : '').filter(Boolean).join('・') || '<span class="ng">クラスがありません</span>'}</li>`).join('');
   $('sum').innerHTML = `<table class="school-sum">
     <tr><th>学校名</th><td>${esc(s.name) || '<span class="ng">まだです</span>'}</td></tr>
