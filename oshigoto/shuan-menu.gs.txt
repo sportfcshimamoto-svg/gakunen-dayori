@@ -552,7 +552,8 @@ function writeDates_(sh, week, vals, shape) {
     if (!/m/i.test(fmt) || !/d/i.test(fmt)) fmt = 'm"月"d"日"';
     DAYS.forEach(function (day, i) {
       var d = dateOf_(addDays_(week.monday, i));
-      sh.getRange(dr.row, cl.dayCols[day]).setValue(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).setNumberFormat(fmt);
+      // 日付はシリアル値で書く（Date で書くと、スプレッドシートの時間帯がアメリカのとき1日前になる）
+      sh.getRange(dr.row, cl.dayCols[day]).setValue((d.getTime() - Date.UTC(1899, 11, 30)) / 86400000).setNumberFormat(fmt);
     });
   });
   return notes;
@@ -594,7 +595,7 @@ function parseTimetable_(rows) {
     if (!vals.some(Boolean)) continue;
     var slot = null;
     others.forEach(function (v) { var m = /^([1-6])(校時|時間目)?$/.exec(v); if (m && !slot) slot = m[1]; });
-    if (!slot && !Object.keys(found).length) slot = '朝';
+    if (!slot && !Object.keys(found).length && isMorningRow_(others, vals)) slot = '朝';
     if (!slot || found[slot]) continue;
     found[slot] = true;
     DAYS.forEach(function (d, k) { grid[d][slot] = vals[k]; });
@@ -602,6 +603,13 @@ function parseTimetable_(rows) {
   var missing = ['1', '2', '3', '4', '5', '6'].filter(function (s) { return !found[s]; });
   if (missing.length === 6) return { ok: false, reason: '1〜6校時の行が見つかりません。左の「1」「2」…の列もいっしょにコピーしてください' };
   return { ok: true, grid: grid, warnings: missing.length ? [missing.join('・') + '校時の行が見つかりませんでした'] : [] };
+}
+
+/** 朝学とみてよい行か。日付の行（「1月4日」「1/4」）や、左に「児童」「教員」「日程」など朝学でない名前がある行はのぞく */
+function isMorningRow_(others, vals) {
+  var label = others.filter(Boolean)[0] || '';
+  if (label && !/朝|モジュール/.test(label)) return false;
+  return !vals.filter(Boolean).every(function (v) { return /^(\d{4}[\/\-年])?\d{1,2}[\/\-月]\d{1,2}日?(\(.\))?$/.test(v) || /^\d{1,2}日$/.test(v); });
 }
 
 /** 「総/体」は A週なら「総合」、B週なら「体育」。「国(書写)」は「国語（書写）」 */
