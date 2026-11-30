@@ -60,11 +60,30 @@ var LABEL_BACK = { 'じ': '時', 'れん': '連', 'も': '持' };
 function labelOut_(kind) { var x = LABEL_KANA[kind], g = kanaGradeOf_(); return x && g >= 1 && g < x[1] ? x[0] : kind; }
 /** 読んだ項目名を「時」「し」「音」「連」「持」にそろえる */
 function labelIn_(lab) { return LABEL_BACK[lab] || lab; }
+// いちばん上の行（「5ー1」と「『持』には、その日忘れた物を自分で書こう！」）も学年に合わせる（12/1 先生「上の『持』がひらがなにならない」）
+var HEAD_WORDS = ['「|持3も|」', '忘6わす|れ', '物3もの', '自2じ|分2ぶん', '書2か|こう'].map(function (w) {
+  var parts = w.split('|').map(function (x) { var m = /^(.)(\d)(.+)$/.exec(x); return m ? { k: m[1], g: Number(m[2]), r: m[3] } : { k: x, g: 0, r: x }; });
+  return { word: parts.map(function (x) { return x.k; }).join(''), parts: parts };
+});
+/** 週のタブのいちばん上の行：組の見出し「5ー1」を「1ー1」のように学年に、よびかけの文を学年の漢字に */
+function fixHead_(sh) {
+  var g = kanaGradeOf_();
+  if (!g) return 0;
+  var vals = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0], n = 0;
+  vals.forEach(function (v, i) {
+    var t = String(v || ''), to = t;
+    var m = /^(\s*)\d(\s*[ー－\-−‐]\s*[1-9].*)$/.exec(t);
+    if (m) to = m[1] + g + m[2];
+    else if (t.indexOf('「持」') >= 0 || t.indexOf('「も」') >= 0) to = kana_(t, g, HEAD_WORDS);
+    if (to !== t) { sh.getRange(1, i + 1).setValue(to); n++; }
+  });
+  return n;
+}
 /** 教科名と決まった言葉を、g 年生までに習う漢字にする（g が 0 か 6 ならそのまま） */
-function kana_(text, g) {
+function kana_(text, g, words) {
   if (!text || !(g >= 1 && g < 6)) return text;
   var s = String(text);
-  KANA_WORDS.forEach(function (w) {
+  (words || KANA_WORDS).forEach(function (w) {
     if (s.indexOf(w.word) < 0) return;
     var to = w.parts.map(function (x) { return x.g && x.g > g ? x.r : x.k; }).join('');
     s = s.split(w.word).join(to);
@@ -637,6 +656,7 @@ function syncSheet_(sh, mon, ctx, force) {
   var key = 'auto_' + mon;
   var memo = JSON.parse(props.getProperty(key) || '{}');   // 前に自動で書いた文（手直ししたか見分けるため）
   var cells = 0, today = todayIso_();
+  cells += fixHead_(sh);   // いちばん上の行を学年に
   cells += syncHolidays_(sh, mon, ctx, memo, today);
   cells += syncExtraRows_(sh, mon, ctx, memo, today, force);
   var vals = sh.getDataRange().getDisplayValues();
@@ -808,6 +828,7 @@ function createWeekTab_(ss, mon, data) {
   if (before) ss.getSheets().forEach(function (s, idx) { if (s.getName() === rk[before].getName()) pos = idx + 1; });
   ss.setActiveSheet(sh);
   ss.moveActiveSheet(pos ? pos + 1 : ss.getNumSheets());
+  fixHead_(sh);   // いちばん上の行を学年に
   var vals = sh.getDataRange().getDisplayValues();
   var memo = {};
   renrakuShape_(vals).forEach(function (k) {
