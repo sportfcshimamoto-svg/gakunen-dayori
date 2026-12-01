@@ -374,6 +374,8 @@ function dateRowOf_(vals, cl) {
   if (above && /^(\d{1,2}月)?\d{1,2}日?$/.test(above)) return { row: cl.headRow - 1, full: false };
   if (/^(\d{4}[\/\-年])?\d{1,2}[\/\-月]\d{1,2}日?(\(.\))?$/.test(below) || /^\d{1,2}日$/.test(below)) return { row: cl.headRow + 1, full: true };
   if (cl.headRow > 1) return { row: cl.headRow - 1, full: false };
+  // 曜日の見出しが1行目で、下の行の月〜金が空（4年の週案：2行目が空の日付の行）なら、下の行に書く（12/1）
+  if (DAYS.every(function (d) { return !norm_(at_(vals, cl.dayCols[d], cl.headRow + 1)); })) return { row: cl.headRow + 1, full: true };
   return null;
 }
 
