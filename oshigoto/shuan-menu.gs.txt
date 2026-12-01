@@ -33,7 +33,7 @@ function addOtoRenRows() {
   var now = new Date();
   var thisMon = mondayOf_(iso_(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))));
   var future = {};
-  existingWeeks_().forEach(function (w) { if (w.monday >= thisMon) future[w.name] = 1; });
+  existingWeeks_().forEach(function (w) { if (w.monday >= thisMon) future[w.name] = w; });
   var tables = ss.getSheets().filter(function (s) {
     var vals = displayValues_(s, 6);
     return Object.keys(shapeOf_(vals).classes).length > 0 || bareBlocks_(vals).length > 0;   // 時間割の表のあるタブ
@@ -55,11 +55,11 @@ function addOtoRenRows() {
     '・月曜の左のマスが空なら「1組」「2組」…を入れる\n' +
     (renames.length ? '・タブの名前の「～」をとって「8月25日」の形にする（' + renames.length + 'タブ）\n' : '') +
     '\n■ 原本と、今週から先の週のタブ\n' +
-    '・6校時の下に「宿題」の行、その下に「音」「連」の行を足す\n' +
+    '・6校時の下に「宿題」の行、その下に「音」「連」の行を足す（日付の行が空なら日付も入れる）\n' +
     rowTargets.map(function (s) { return s.getName(); }).join('、') +
     '\n\nほかの行やマスはそのままです。これから「週のタブを作る」で作るタブにも、この行が入ります。よろしいですか？', ui.ButtonSet.OK_CANCEL);
   if (ok !== ui.Button.OK) return;
-  var heads = 0, rows = [], notes = [];
+  var heads = 0, rows = [], notes = [], dated = [];
   tables.forEach(function (s) {
     var a = addClassHeads_(s);
     if (a === null) notes.push(s.getName() + '：月曜の左のマスに文字があるので、組の見出しを入れられませんでした');
@@ -69,6 +69,8 @@ function addOtoRenRows() {
     if (!Object.keys(shapeOf_(displayValues_(s, 6)).classes).length) return;
     var b = addHomeworkRow_(s), c = addExtraRows_(s);
     if (b || c) rows.push(s.getName());
+    var w = future[s.getName()];
+    if (w && fillEmptyDates_(s, w)) dated.push(s.getName());
   });
   var renamed = renameWeekTabs_(ss, notes);
   SpreadsheetApp.flush();
@@ -76,11 +78,24 @@ function addOtoRenRows() {
   if (heads) msg.push('組の見出しを入れました：' + heads + 'タブ');
   if (renamed.length) msg.push('タブの名前を直しました：' + renamed.join('、'));
   if (rows.length) msg.push('「宿題」「音」「連」の行を足しました：' + rows.join('、'));
+  if (dated.length) msg.push('日付を入れました：' + dated.join('、'));
   ui.alert((msg.length ? msg.join('\n\n') : 'どのタブも、もう5年生の形でした。') + (notes.length ? '\n\n' + notes.join('\n') : ''));
 }
 
+/** 日付の行の月〜金がどの組も空なら、日付を入れる。入れたら true */
+function fillEmptyDates_(sh, week) {
+  var vals = displayValues_(sh), shape = shapeOf_(vals), names = Object.keys(shape.classes);
+  var empty = names.length && names.every(function (c) {
+    var cl = shape.classes[c], dr = dateRowOf_(vals, cl);
+    return dr && DAYS.every(function (d) { return !norm_(at_(vals, cl.dayCols[d], dr.row)); });
+  });
+  if (!empty) return false;
+  writeDates_(sh, week, vals, shape);
+  return true;
+}
+
 /** 名前を直すタブ：後ろに「～」がある、または全角の数字・「／」など（5年生は「1130」「8月25日」の形） */
-function needsRename_(name) { return /[~〜～]\s*$/.test(name) || norm_(name) !== String(name).trim(); }
+function needsRename_(name) { return !abOfName_(name) && (/[~〜～]\s*$/.test(name) || norm_(name) !== String(name).trim()); }
 
 /** 週のタブの名前を「8月25日」の形にする（「825~」→「8月25日」、「12／7～」→「12月7日」）。直した「前→後」の一覧 */
 function renameWeekTabs_(ss, notes) {
@@ -153,6 +168,7 @@ function addHomeworkRow_(sh) {
   });
   if (!after) return false;
   var row = insertPlainRow_(sh, after);
+  borderRow_(sh, row, shape, names);
   names.forEach(function (c) {
     var cl = shape.classes[c];
     if (!cl.rows['宿題']) sh.getRange(row, cl.labelCol).setValue('宿題');
@@ -176,6 +192,16 @@ function insertPlainRow_(sh, after) {
   all.setBackground(null);
   sh.setRowHeight(row, Math.min(sh.getRowHeight(after), 40));
   return row;
+}
+
+/** 足した行に、組ごとの表のはば（見出しの列〜金曜）で罫線を引く（灰色の細い実線。週案の罫線と同じ）（12/1） */
+function borderRow_(sh, row, shape, names) {
+  names.forEach(function (c) {
+    var cl = shape.classes[c], last = cl.labelCol;
+    DAYS.forEach(function (d) { if (cl.dayCols[d] > last) last = cl.dayCols[d]; });
+    sh.getRange(row, cl.labelCol, 1, last - cl.labelCol + 1)
+      .setBorder(true, true, true, true, true, null, '#808080', SpreadsheetApp.BorderStyle.SOLID);
+  });
 }
 
 /** 週案のどこかのタブ（ひな形）に「音」「連」の行があるか */
@@ -202,6 +228,7 @@ function addExtraRows_(sh) {
       EXTRA_ROWS.slice(0, EXTRA_ROWS.indexOf(lab)).forEach(function (l) { if (cl.rows[l]) after = Math.max(after, cl.rows[l]); });
     });
     var row = insertPlainRow_(sh, after);
+    borderRow_(sh, row, shape, names);
     names.forEach(function (c) { if (!shape.classes[c].rows[lab]) sh.getRange(row, shape.classes[c].labelCol).setValue(lab); });
     added = true;
   });
@@ -311,7 +338,7 @@ function existingWeeks_(sy) {
     if (!isWeekName_(name)) return;   // 日付のタブだけ見る（ひな形は見ない）
     var info = weekInfo_(displayValues_(sh, 4));   // 見出し（上の4行）だけ読めばよい
     if (!info) return;
-    found.push({ name: name, cands: mondayCandidates_(name, info.mondayDay, sy), ab: info.ab });
+    found.push({ name: name, cands: mondayCandidates_(name, info.mondayDay, sy), ab: info.ab || abOfName_(name) });
   });
   return resolveMondays_(found);
 }
@@ -435,7 +462,9 @@ function pickTemplate_(ss, existing, ab) {
 
 function isWeekName_(name) { return /^\s*\d{1,2}(?:[\/／月]\d{1,2}日?|\d{1,3})\s*$/.test(weekKey_(name)); }
 /** タブの名前の後ろの「～」をとる（1年生・2年生の週案は「825~」「4月13日～」の形） */
-function weekKey_(name) { return norm_(name).replace(/[~〜～]+$/, '').trim(); }
+function weekKey_(name) { return norm_(name).replace(/[~〜～]?\s*[AB]週$/, '').replace(/[~〜～]+$/, '').trim(); }
+/** 名前の後ろの「A週」「B週」（4年の週案「11月30～B週」「5月25日B週」）。なければ '' */
+function abOfName_(name) { var m = /[~〜～]?\s*([AB])週$/.exec(norm_(name)); return m && isWeekName_(name) ? m[1] : ''; }
 
 /** 色のもと：日付でないひな形のタブ（「A週」→「A週（後期）」など→「原本」の順）。前の週のグレー（休みの日）をうつさないため */
 function colorSource_(ss, ab) {
@@ -641,6 +670,7 @@ function planWeeks_(from, to, existing, abOverride) {
     });
     ab = ab === 'A' ? 'B' : 'A';
   }
+  if (existing.some(function (w) { return abOfName_(w.name); })) out.forEach(function (w) { w.name += '～' + w.ab + '週'; });   // 4年の週案（12/1）
   return out;
 }
 
