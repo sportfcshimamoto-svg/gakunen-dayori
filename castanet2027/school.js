@@ -55,7 +55,7 @@ const tabName = (n) => norm(n).replace(/\s/g, '');
 export async function parseSchool(bytes) {
   const { sheets } = await readXlsx(bytes);
   const find = (name) => sheets.find((s) => tabName(s.name) === name);
-  const out = { name: '', eventsUrl: '', holidays: [], geko: {}, periods: [], grades: {}, curricula: {}, warnings: [] };
+  const out = { name: '', eventsUrl: '', holidays: [], geko: {}, periods: [], grades: {}, curricula: {}, morals: {}, warnings: [] };
 
   // 学校
   const sc = find('学校');
@@ -143,7 +143,54 @@ export async function parseSchool(bytes) {
       else out.warnings.push(`「${sh.name}」をカリキュラムとして読めませんでした`);
     } catch { out.warnings.push(`「${sh.name}」をカリキュラムとして読めませんでした`); }
   }
+  // 5年道徳 など：道徳教育年間指導計画の表（月・主題名・教材名…）。見出しの行の下を、月ごとの教材名にする
+  for (const sh of sheets) {
+    const m = /^([1-6])年道徳$/.exec(tabName(sh.name));
+    if (!m || !sh.rows.size) continue;
+    const res = parseMoral(sh);
+    if (res) out.morals[m[1]] = res;
+    else out.warnings.push(`「${sh.name}」を道徳の予定として読めませんでした（「月」「教材名」の見出しの行もいっしょに貼ってください）`);
+  }
   return out;
+}
+
+/** 道徳の予定のタブ → { months: { 4: [{ theme, material }], … } }。読めなければ null */
+export function parseMoral(sh) {
+  const rowsNo = [...sh.rows.keys()].sort((a, b) => a - b);
+  let maxC = 0;
+  for (const r of rowsNo) for (const k of sh.rows.get(r).keys()) maxC = Math.max(maxC, colIndex(k));
+  const flat = (r, c) => cell(sh, r, c).replace(/\s/g, '');
+  let head = -1, cMonth = 0, cTheme = 0, cMat = 0;
+  for (const r of rowsNo) {
+    for (let c = 1; c <= maxC; c++) {
+      const v = flat(r, c);
+      if (v === '月') cMonth = c;
+      else if (/^主題名/.test(v)) cTheme = c;
+      else if (/^教材名/.test(v)) cMat = c;
+    }
+    if (cMonth && (cMat || cTheme)) { head = r; break; }
+    cMonth = cTheme = cMat = 0;
+  }
+  if (head < 0) return null;
+  const months = {};
+  let mo = 0, count = 0;
+  for (const r of rowsNo) {
+    if (r <= head) continue;
+    const mv = norm(cell(sh, r, cMonth)).replace(/月$/, '');
+    if (/^\d{1,2}$/.test(mv) && Number(mv) >= 1 && Number(mv) <= 12) mo = Number(mv);   // 月のマスは結合されていて、最初の行だけに入る
+    const raw = (c) => c ? String(sh.rows.get(r)?.get(letters(c)) ?? '').replace(/\s+/g, ' ').trim() : '';   // 文字は原文のまま（全角の？！もそのまま）
+    const theme = raw(cTheme), material = raw(cMat);
+    if (!mo || (!theme && !material)) continue;
+    (months[mo] = months[mo] || []).push({ theme, material });
+    count++;
+  }
+  return count ? { months, count } : null;
+}
+
+/** 道徳の1時間 → 学年だよりの学習予定の1行（教材名を「」で。教材名がなければ主題名） */
+export function moralLine(x) {
+  const t = String(x.material || x.theme || '').trim();
+  return !t || /[「『]/.test(t) ? t : `「${t}」`;
 }
 
 /** スプレッドシートを読む（IDから） */
@@ -179,8 +226,19 @@ export function currentPeriod(school, todayIso) {
  *  学校の設定のものを優先（前の年のもの・先生が自分で貼ったものも置きかえる）。
  *  ただし、今年度に学校の設定から入れて、学年だよりの⑥で直したものはそのまま */
 export function applyCurriculum(school, grade, todayIso) {
-  const c = school && school.curricula && school.curricula[grade];
-  if (!c) return false;
+  const c0 = school && school.curricula && school.curricula[grade];
+  const mo = school && school.morals && school.morals[grade];
+  if (!c0 && !mo) return false;
+  // 道徳の予定（○年道徳のタブ）があれば、カリキュラムの「道徳」の行として足す（カリキュラムに道徳の行があれば、道徳のタブを優先）
+  const c = { warnings: (c0 && c0.warnings) || [], subjects: [...((c0 && c0.subjects) || [])] };
+  if (mo) {
+    const months = {};
+    for (const k of Object.keys(mo.months)) months[k] = mo.months[k].map(moralLine).filter(Boolean);
+    const isMoral = (x) => /道徳/.test(String(x.label).replace(/\s/g, ''));
+    const i = c.subjects.findIndex(isMoral);
+    if (i >= 0) c.subjects[i] = { label: c.subjects[i].label, months };
+    else c.subjects.push({ label: '道徳', months });
+  }
   const KEY = 'gakunen-dayori:curriculum';
   let all; try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { all = {}; }
   const old = all[grade];
