@@ -14,7 +14,12 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch 
 let regraded = 0;
 const regrade = (grade) => {
   const v = read('gakunen-dayori:v1'), d = v && v.data;
-  if (!d || !grade || Number(d.grade) === Number(grade)) return;
+  if (!grade) return;
+  // 中身がどの学年のものかは「castanet:dayoriGrade」に覚える。学年の数字（d.grade）だけでは足りない
+  // （前の版が学年の数字だけ2年にして、5年の文章を残していた。12/2）。覚えがない前の中身は、5年で試したものとみなす
+  const mark = Number(localStorage.getItem('castanet:dayoriGrade')) || 5;
+  localStorage.setItem('castanet:dayoriGrade', String(grade));
+  if (!d || (mark === Number(grade) && Number(d.grade) === Number(grade))) return;
   d.grade = Number(grade);
   d.greeting = []; d.greetingMemo = '';
   d.sections = [];
