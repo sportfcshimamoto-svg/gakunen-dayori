@@ -107,8 +107,9 @@ function onOpen() {
     m.addItem('はじめに：週案をつなぐ', 'menuConnect');
     if (!linked) m.addSeparator().addItem('学校の設定をつなぐ（教務・原本で1回）', 'menuConnectSchool').addItem('はじめの設定を貼る（学校の設定がないとき）', 'menuSettei');
   } else {            // つないだ後：ふだん使うものだけ
-    // ふだんは週案を直すだけで連絡帳も直る（数秒）。メニューは、週案のファイルを作り直したときのものだけ
-    m.addItem('別の週案につなぎかえる（週案を作り直したときだけ）', 'menuConnect');
+    // ふだんは週案を直すだけで連絡帳も直る（数秒）。すぐに出ないときのために「今すぐ週案を反映する」（12/2 先生「やっぱりほしい」。手で直したマスは残る）
+    m.addItem('今すぐ週案を反映する', 'menuSyncNow');
+    m.addSeparator().addItem('別の週案につなぎかえる（週案を作り直したときだけ）', 'menuConnect');
     if (!linked) m.addItem('設定（時間数・下校時刻・持ち物）', 'showSettings').addItem('はじめの設定を貼る（学校の設定がないとき）', 'menuSettei');
   }
   m.addToUi();
