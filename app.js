@@ -11,6 +11,7 @@ import { extractCurriculum, SCHOOL_MONTHS } from './lib/curriculum.js';
 import { extractCurriculumHtml } from './lib/curriculum-paste.js';
 import { greetingPrompt, sectionPrompt, cleanAiText, looksLikeNames, SECTION_KINDS } from './lib/ai-prompt.js';
 import { precheck } from './lib/precheck.js';
+import { subjectsOf } from './lib/subjects.js';
 import {
   preparePhoto, putPhoto, getPhoto, deletePhoto, allPhotos, isPersistent,
 } from './lib/photo-store.js';
@@ -20,7 +21,6 @@ const ILLUST_DIR = 'assets/illust/';
 const BASE_ILLUST = ['logo.png'];
 // 公開版から外した絵。前の保存ファイルに名前が残っていても、Wordを作れるように読み飛ばす
 const REMOVED_ILLUST = /^(kinoko|bears|mascot-[a-z-]+)\.jpeg$/;
-const SUBJECTS = ['国語', '社会', '算数', '理科', '音楽', '図工', '家庭', '体育', '外国語', '道徳', '総合'];
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -33,7 +33,7 @@ function newState() {
     data: {
       school: '', grade: 5, month: (now.getMonth() + 1) % 12 + 1, issueDate: today(),
       greeting: [],
-      learning: SUBJECTS.map((label) => ({ label, lines: [] })),
+      learning: subjectsOf(5).map((label) => ({ label, lines: [] })),
       sections: [],
     },
     eventDays: [],           // 行事のチェック画面の中身（日ごとの行事と、載せる／載せない）
@@ -757,6 +757,8 @@ $('#panel').addEventListener('input', (e) => {
 $('#panel').addEventListener('change', async (e) => {
   const t = e.target; const d = state.data; const i = Number(t.dataset.i);
   if (t.dataset.bind === 'grade' || t.dataset.bind === 'month') {
+    // 学年を変えたとき、学習予定がまだ空なら、その学年の教科の行にする（2年なのに理科・家庭…が出ないように）
+    if (t.dataset.bind === 'grade' && Number(t.value) !== d.grade && d.learning.every((it) => !it.lines.length)) d.learning = subjectsOf(t.value).map((label) => ({ label, lines: [] }));
     d[t.dataset.bind] = Number(t.value);
     if (xlsxBytes) await runExtract();
     changed(); renderPanel(); return;   // 学年のロゴの表示も変える

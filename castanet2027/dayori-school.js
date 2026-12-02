@@ -3,9 +3,37 @@
 // 教務がカリキュラムを貼り替えても、担任は「はじめの設定」を開きなおさなくてよい。
 // 学校の設定がない・読めない・時間がかかるときは、そのまま学年だよりを動かす（前に覚えた内容を使う）。
 import { fetchSchool, applyCurriculum, sheetIdOf } from './school.js';
+import { subjectsOf } from '../lib/subjects.js';
 
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+
+// 学年がちがう学年だよりが残っていたら（同じパソコンで前に別の学年で作った・試した）、その学年の中身を消す。
+// 最初の文章・学習予定・お知らせ・行事予定は学年ごとにちがうので、残すと前の学年の文章や教科がまざる（12/2 2年で試して5年の11月号の文章が出た）。
+// 学校の設定が読めなくても、「はじめの設定」の学年で消す
+let regraded = 0;
+const regrade = (grade) => {
+  const v = read('gakunen-dayori:v1'), d = v && v.data;
+  if (!d || !grade || Number(d.grade) === Number(grade)) return;
+  d.grade = Number(grade);
+  d.greeting = []; d.greetingMemo = '';
+  d.sections = [];
+  d.learning = subjectsOf(grade).map((label) => ({ label, lines: [] }));
+  v.eventDays = []; v.eventsFor = null;
+  localStorage.setItem('gakunen-dayori:v1', JSON.stringify(v));
+  localStorage.removeItem('castanet:learnAuto');
+  regraded = Number(grade);
+};
+try { regrade(read('castanet:settei')?.grade); } catch { /* 消せなくても、学年だよりはそのまま使える */ }
+// 行事の決まり（どの行事がどの学年か）を直したら、前に読んだ行事予定を一度だけ読みなおす（12/2 クラブ・委員会を4〜6年に）
+const EV_RULES = '2';
+try {
+  if (localStorage.getItem('castanet:evRules') !== EV_RULES) {
+    const v = read('gakunen-dayori:v1');
+    if (v && v.eventsFor) { v.eventsFor = null; localStorage.setItem('gakunen-dayori:v1', JSON.stringify(v)); }
+    localStorage.setItem('castanet:evRules', EV_RULES);
+  }
+} catch { /* なし */ }
 
 let updated = false;
 try {
@@ -15,9 +43,8 @@ try {
     updated = applyCurriculum(school, grade, todayIso());
     if (school.eventsUrl && sheetIdOf(school.eventsUrl)) localStorage.setItem('gakunen-dayori:v1:sheet', school.eventsUrl);
     const d = read('gakunen-dayori:v1');   // 学校名・学年をそろえる（学年だよりを一度も開いていなければ、なにもしない）
-    if (d && d.data && (d.data.school !== (school.name || d.data.school) || d.data.grade !== grade)) {
-      if (school.name) d.data.school = school.name;
-      d.data.grade = grade;
+    if (d && d.data && d.data.school !== (school.name || d.data.school)) {
+      d.data.school = school.name;
       localStorage.setItem('gakunen-dayori:v1', JSON.stringify(d));
     }
   }
@@ -168,6 +195,13 @@ new MutationObserver(() => { tidy(); later(); }).observe(document.body, { childL
 later();
 tidy();
 
+if (regraded) {
+  const n = document.createElement('div');
+  n.textContent = `${regraded}年生の学年だよりにしました（前の学年の文章・学習予定・お知らせは消しました）`;
+  n.style.cssText = 'position:fixed;left:50%;bottom:116px;transform:translateX(-50%);background:#1f3a5f;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2)';
+  document.body.appendChild(n);
+  setTimeout(() => n.remove(), 7000);
+}
 if (rolled) {
   const n = document.createElement('div');
   n.textContent = `${rolled}月号にしました（行事予定と学習予定は、${rolled}月の分が自動で入ります。前の月の文章とお知らせは消しました）`;
