@@ -24,7 +24,7 @@ try {
 } catch { /* 読めなくても、学年だよりはそのまま使える */ }
 
 // 月号の切りかえ：10日からは次の月号、1日〜9日は今月号。前に作っていた月号より先のときだけ進める（もどさない）。
-// 進めたら発行日を今日に、学習予定は空にする（あとで自動でその月の分が入る）。最初の文章・お知らせはそのまま
+// 進めたら発行日を今日に、学習予定は空にする（あとで自動でその月の分が入る）。最初の文章・お知らせも消す
 let rolled = 0;
 try {
   const v = read('gakunen-dayori:v1'), d = v && v.data;
@@ -37,6 +37,10 @@ try {
       d.month = tM;
       d.issueDate = `${Y}-${String(M).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       d.learning = (d.learning || []).map((it) => ({ ...it, lines: [] }));
+      // 前の月の最初の文章と、お知らせやお願いなど（2ページ目の記事）も消す（12/2 先生「前の月は消してほしい」）。
+      // 記事の写真は、学年だよりの「毎月の写真の自動削除」で、次の月になったときにブラウザから消える
+      d.greeting = []; d.greetingMemo = '';
+      d.sections = [];
       localStorage.setItem('gakunen-dayori:v1', JSON.stringify(v));
       rolled = tM;
     }
@@ -166,7 +170,7 @@ tidy();
 
 if (rolled) {
   const n = document.createElement('div');
-  n.textContent = `${rolled}月号にしました（行事予定と学習予定は、${rolled}月の分が自動で入ります）`;
+  n.textContent = `${rolled}月号にしました（行事予定と学習予定は、${rolled}月の分が自動で入ります。前の月の文章とお知らせは消しました）`;
   n.style.cssText = 'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#1f3a5f;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2)';
   document.body.appendChild(n);
   setTimeout(() => n.remove(), 7000);
