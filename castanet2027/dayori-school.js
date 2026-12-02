@@ -7,6 +7,21 @@ import { subjectsOf } from '../lib/subjects.js';
 
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+// 今作る月号：10日からは次の月号、1日〜9日は今月号（下の「月号の切りかえ」と同じ決め方）
+const target = () => { const n = new Date(), Y = n.getFullYear(), M = n.getMonth() + 1, next = n.getDate() >= 10; return { tY: next && M === 12 ? Y + 1 : Y, tM: next ? M % 12 + 1 : M }; };
+// 月号の年（学年だよりと同じ決め方：発行日から）
+const yearOf = (d, Y) => { const [iy, im] = String(d.issueDate || '').split('-').map(Number); return !iy ? Y : d.month < im - 6 ? iy + 1 : d.month > im + 6 ? iy - 1 : iy; };
+
+// 学年だよりをはじめて開くとき：学年だよりは「次の月号」で始めるので、先に今の月号・学年の教科で作っておく（12/2 2日なのに1月号になった）
+try {
+  const grade = read('castanet:settei')?.grade;
+  if (grade && !read('gakunen-dayori:v1')) {
+    localStorage.setItem('gakunen-dayori:v1', JSON.stringify({ version: 1,
+      data: { school: read('castanet:school')?.name || '', grade: Number(grade), month: target().tM, issueDate: todayIso(), greeting: [], learning: subjectsOf(grade).map((label) => ({ label, lines: [] })), sections: [] },
+      eventDays: [], eventsFor: null, xlsxName: '' }));
+    localStorage.setItem('castanet:dayoriGrade', String(grade));
+  }
+} catch { /* なし */ }
 
 // 学年がちがう学年だよりが残っていたら（同じパソコンで前に別の学年で作った・試した）、その学年の中身を消す。
 // 最初の文章・学習予定・お知らせ・行事予定は学年ごとにちがうので、残すと前の学年の文章や教科がまざる（12/2 2年で試して5年の11月号の文章が出た）。
@@ -21,6 +36,7 @@ const regrade = (grade) => {
   localStorage.setItem('castanet:dayoriGrade', String(grade));
   if (!d || (mark === Number(grade) && Number(d.grade) === Number(grade))) return;
   d.grade = Number(grade);
+  d.month = target().tM; d.issueDate = todayIso();   // 前の学年の月号も使わない
   d.greeting = []; d.greetingMemo = '';
   d.sections = [];
   d.learning = subjectsOf(grade).map((label) => ({ label, lines: [] }));
@@ -37,6 +53,24 @@ try {
     const v = read('gakunen-dayori:v1');
     if (v && v.eventsFor) { v.eventsFor = null; localStorage.setItem('gakunen-dayori:v1', JSON.stringify(v)); }
     localStorage.setItem('castanet:evRules', EV_RULES);
+  }
+} catch { /* なし */ }
+
+// 前の版で、10日より前なのに次の月号で始まっていたら、一度だけ今の月号にもどす（12/2）。学習予定・行事予定はその月の分を入れなおす
+try {
+  if (localStorage.getItem('castanet:monthFix') !== '1') {
+    const v = read('gakunen-dayori:v1'), d = v && v.data;
+    if (d && d.month) {
+      const { tY, tM } = target(), Y = new Date().getFullYear();
+      if (yearOf(d, Y) * 12 + d.month > tY * 12 + tM) {
+        d.month = tM; d.issueDate = todayIso();
+        d.learning = (d.learning || []).map((it) => ({ ...it, lines: [] }));
+        v.eventDays = []; v.eventsFor = null;
+        localStorage.setItem('gakunen-dayori:v1', JSON.stringify(v));
+        localStorage.removeItem('castanet:learnAuto');
+      }
+    }
+    localStorage.setItem('castanet:monthFix', '1');
   }
 } catch { /* なし */ }
 
