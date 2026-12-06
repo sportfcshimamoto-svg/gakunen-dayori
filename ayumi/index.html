@@ -188,17 +188,25 @@ table.list tr:last-child td{border-bottom:none}
 .setbox{border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:4px 20px 18px;margin-top:12px}
 .setbox summary{cursor:pointer;padding:12px 0;font-weight:700}
 
-/* 鍵の画面 */
-#lock{position:fixed;inset:0;z-index:50;background:var(--ink);color:#E9E4DA;display:none;align-items:center;justify-content:center;padding:24px}
+/* 鍵の画面（4桁の数字・テンキー） */
+#lock{position:fixed;inset:0;z-index:50;background:var(--ink);color:#E9E4DA;display:none;align-items:center;justify-content:center;padding:24px;overflow:auto}
 body.locked #lock{display:flex}
 body.locked .app{visibility:hidden}
-#lock .in{width:min(360px,100%);text-align:center}
-#lock .mark{font-size:52px}
-#lock p{font-size:13px;color:#A9A397;margin:18px 0 14px}
-#lock input{text-align:center;font-size:18px;letter-spacing:.2em;background:#272B34;border-color:#3A3E48;color:#fff}
-#lock .btn{margin-top:14px;width:100%;justify-content:center;background:var(--gold);border-color:var(--gold);color:#fff}
-#lock .err{color:#E8A090;font-size:13px;min-height:1.6em;margin-top:8px}
-#lock .forgot{background:none;border:none;color:#777266;font-size:12px;margin-top:22px;text-decoration:underline}
+#lock .in{width:min(300px,100%);text-align:center}
+#lock .mark{font-size:46px}
+#lock p{font-size:13.5px;color:#CFC8BB;margin:16px 0 14px;min-height:1.7em}
+.dots{display:flex;justify-content:center;gap:18px;margin-bottom:8px}
+.dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--gold3);transition:.15s}
+.dots i.on{background:var(--gold3)}
+.dots.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#lock .err{color:#E8A090;font-size:13px;min-height:1.7em}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px;justify-items:center}
+.pad button{width:72px;height:72px;border-radius:50%;border:1px solid #3A3E48;background:#272B34;color:#fff;font-family:var(--serif);font-size:30px;font-weight:500;font-variant-numeric:lining-nums;font-feature-settings:"lnum";transition:.12s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pad button:active{background:var(--gold);border-color:var(--gold);transform:scale(.95)}
+.pad button.sub{background:none;border:none;font-family:var(--gothic);font-size:14px;color:#A9A397}
+.pad button.sub:active{background:none;color:#fff;transform:none}
+#lock .forgot{background:none;border:none;color:#777266;font-size:12px;margin-top:20px;text-decoration:underline}
 .toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:10px 22px;border-radius:999px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast::before{content:"✓";color:var(--gold3);margin-right:8px}
@@ -265,7 +273,7 @@ body.locked .app{visibility:hidden}
       <button id="btnSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
       <button id="btnLock" style="display:none"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>鍵をかける</button>
     </div>
-    <div class="ver">MIYUKI 0.4（試し）</div>
+    <div class="ver">MIYUKI 0.5（試し）</div>
   </aside>
   <div id="kids"></div>
   <div id="work"></div>
@@ -273,11 +281,11 @@ body.locked .app{visibility:hidden}
 </div>
 <div id="lock"><div class="in">
   <h1 class="mark">MIYUKI<i>.</i></h1>
-  <p>パスワードを入れてください</p>
-  <input type="password" id="lockPw" autocomplete="current-password" aria-label="パスワード">
-  <button class="btn" id="lockGo">開く</button>
+  <p id="lockMsg">4けたの数字を押してください</p>
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
   <div class="err" id="lockErr"></div>
-  <button class="forgot" id="lockForgot">パスワードを忘れたとき</button>
+  <div class="pad"><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button class="sub" data-key="cancel" id="padCancel">やめる</button><button data-key="0">0</button><button class="sub" data-key="back">消す</button></div>
+  <button class="forgot" id="lockForgot">数字を忘れたとき</button>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -827,13 +835,9 @@ function renderSettings() {
     <label class="f">学校の書き方（学校から出ている書き方の例をそのまま貼る）</label>${ta('', S.school[t.id], '', 4).replace('<textarea id=""', `<textarea data-school="${t.id}"`)}
     <label class="f">使わない言葉（「、」で区切る）</label><input type="text" data-ng="${t.id}" value="${esc(S.ng[t.id])}" placeholder="例：頑張った、すごい">
   </details>`).join('')}
-  ${H('Lock', 'パスワード')}
-  <div class="hint">開くときにパスワードを聞きます（この機械のこのブラウザだけ）。かんたんな鍵なので、大事な情報（名前など）は入れないでください。</div>
-  <div class="row" style="margin-top:10px">
-    <div><label class="f">${lockHash() ? '新しいパスワード' : 'パスワード'}</label><input type="password" id="s_pw1" autocomplete="new-password"></div>
-    <div><label class="f">もう一度</label><input type="password" id="s_pw2" autocomplete="new-password"></div>
-  </div>
-  <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm" id="s_pwSet">${lockHash() ? 'パスワードを変える' : 'パスワードを作る'}</button>${lockHash() ? '<button class="btn sm" id="s_pwOff">パスワードをやめる</button>' : ''}</div>
+  ${H('Lock', '鍵（4けたの数字）')}
+  <div class="hint">開くときに4けたの数字を聞きます（この機械のこのブラウザだけ）。かんたんな鍵なので、大事な情報（名前など）は入れないでください。</div>
+  <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm" id="s_pwSet">${lockHash() ? '数字を変える' : '数字を決める'}</button>${lockHash() ? '<button class="btn sm" id="s_pwOff">鍵をやめる</button>' : ''}</div>
   ${H('Data', 'データ')}
   <button class="btn" id="s_clearKids">${S.grade}年${S.cls}組の文章をすべて消す</button>
   <div style="margin-top:34px"><button class="btn main" id="s_close">設定を閉じる</button></div>`;
@@ -907,39 +911,70 @@ document.addEventListener('change', e => {
     render(); toast(`${S.grade}年${S.cls}組にしました`); return;
   } if (e.target.matches('#work select, #settings select')) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 
-/* ===== かんたんな鍵（パスワードは SHA-256 にして、この機械にだけ保存） ===== */
-const LOCK_KEY = 'miyuki-lock';
+/* ===== かんたんな鍵：4けたの数字（SHA-256 にして、この機械にだけ保存）・画面のテンキーで押す ===== */
+const LOCK_KEY = 'miyuki-pin';
+localStorage.removeItem('miyuki-lock');   // 0.4 の文字のパスワードは使わない（数字を決め直す）
 const lockHash = () => localStorage.getItem(LOCK_KEY) || '';
 async function hashPw(pw) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('miyuki:' + pw));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
+let pin = '', pinMode = 'open', firstPin = '';   // open＝開く／set1・set2＝数字を決める
 function showLockBtn() { $('#btnLock').style.display = lockHash() ? '' : 'none'; }
-function lockNow() { document.body.classList.add('locked'); $('#lockPw').value = ''; $('#lockErr').textContent = ''; setTimeout(() => $('#lockPw').focus(), 50); }
-async function tryUnlock() {
-  if (await hashPw($('#lockPw').value) === lockHash()) { document.body.classList.remove('locked'); $('#lockPw').value = ''; render(); }
-  else { $('#lockErr').textContent = 'パスワードがちがいます'; $('#lockPw').select(); }
+function drawDots() { [...$('#dots').children].forEach((d, i) => d.classList.toggle('on', i < pin.length)); }
+function openPad(mode) {
+  pinMode = mode; pin = ''; firstPin = '';
+  $('#lockMsg').textContent = mode === 'open' ? '4けたの数字を押してください' : '新しい4けたの数字を押してください';
+  $('#lockErr').textContent = '';
+  $('#padCancel').style.visibility = mode === 'open' ? 'hidden' : 'visible';
+  $('#lockForgot').style.display = mode === 'open' ? '' : 'none';
+  drawDots(); document.body.classList.add('locked');
 }
-document.addEventListener('click', async e => {
+function lockNow() { openPad('open'); }
+function closePad() { document.body.classList.remove('locked'); pin = ''; }
+function miss(msg) {
+  $('#lockErr').textContent = msg; const d = $('#dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+  setTimeout(() => { pin = ''; drawDots(); }, 350);
+}
+async function pinDone() {
+  if (pinMode === 'open') {
+    if (await hashPw(pin) === lockHash()) { closePad(); render(); } else miss('数字がちがいます');
+  } else if (pinMode === 'set1') {
+    firstPin = pin; pin = ''; pinMode = 'set2'; $('#lockMsg').textContent = 'もう一度、同じ数字を押してください'; $('#lockErr').textContent = ''; drawDots();
+  } else {
+    if (pin !== firstPin) { pinMode = 'set1'; firstPin = ''; $('#lockMsg').textContent = '新しい4けたの数字を押してください'; miss('2回の数字がちがいました。はじめからどうぞ'); return; }
+    localStorage.setItem(LOCK_KEY, await hashPw(pin)); closePad(); renderSettings(); showLockBtn(); toast('鍵の数字を決めました');
+  }
+}
+function pressKey(k) {
+  if (!document.body.classList.contains('locked')) return;
+  if (k === 'back') { pin = pin.slice(0, -1); drawDots(); return; }
+  if (k === 'cancel') { if (pinMode !== 'open') closePad(); return; }
+  if (!/^\d$/.test(k) || pin.length >= 4) return;
+  pin += k; $('#lockErr').textContent = ''; drawDots();
+  if (pin.length === 4) setTimeout(pinDone, 120);
+}
+document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.id === 'lockGo') tryUnlock();
+  if (t.dataset.key) { pressKey(t.dataset.key); return; }
   if (t.id === 'btnLock') lockNow();
   if (t.id === 'lockForgot') {
-    if (confirm('パスワードを忘れたときは、MIYUKIに入れた内容（文章・設定）をすべて消して、はじめからにします。もとにはもどせません。消しますか？')) {
+    if (confirm('数字を忘れたときは、MIYUKIに入れた内容（文章・設定）をすべて消して、はじめからにします。もとにはもどせません。消しますか？')) {
       localStorage.removeItem(KEY); localStorage.removeItem(LOCK_KEY); location.reload();
     }
   }
-  if (t.id === 's_pwSet') {
-    const a = $('#s_pw1').value, b = $('#s_pw2').value;
-    if (!a) { alert('パスワードを入れてください'); return; }
-    if (a !== b) { alert('2つのパスワードがちがいます'); return; }
-    localStorage.setItem(LOCK_KEY, await hashPw(a)); renderSettings(); showLockBtn(); toast('パスワードを決めました');
-  }
+  if (t.id === 's_pwSet') openPad('set1');
   if (t.id === 's_pwOff') {
-    if (confirm('パスワードをやめますか？')) { localStorage.removeItem(LOCK_KEY); renderSettings(); showLockBtn(); toast('パスワードをやめました'); }
+    if (confirm('鍵をやめますか？')) { localStorage.removeItem(LOCK_KEY); renderSettings(); showLockBtn(); toast('鍵をやめました'); }
   }
 });
-$('#lockPw').addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+// パソコンのキーボードの数字でも押せる
+document.addEventListener('keydown', e => {
+  if (!document.body.classList.contains('locked')) return;
+  if (/^\d$/.test(e.key)) pressKey(e.key);
+  else if (e.key === 'Backspace') pressKey('back');
+  else if (e.key === 'Escape') pressKey('cancel');
+});
 showLockBtn();
 if (lockHash()) lockNow(); else render();
 </script>
