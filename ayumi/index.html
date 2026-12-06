@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIYUKI あゆみの文章づくり</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3EFE8; --paper:#FFFDF9; --ink:#1C1F26; --ink2:#3A3F4A; --mute:#8B867C; --line:#E4DED3; --line2:#EFEAE1;
+  --gold:#B8893B; --gold2:#F4E9D3; --gold3:#D9B672;
+  --ok:#4F7A5E; --okbg:#E8F0EA; --ng:#B44A3C; --ngbg:#F8E6E2; --warn:#8F6418; --warnbg:#FBF1DE;
+  --serif:"Cormorant Garamond","Times New Roman",serif;
+  --mincho:"Shippori Mincho","Yu Mincho","YuMincho","Hiragino Mincho ProN",serif;
+  --gothic:"Zen Kaku Gothic New","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--gothic);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+::selection{background:var(--gold2)}
+.bigno,.ring b,.prog .t2,.grid button,.cand .ix,.count,table.list td,#tabs button .no,.stage h4 em{font-variant-numeric:lining-nums;font-feature-settings:"lnum"}
+
+/* ===== 全体の枠 ===== */
+.app{display:grid;grid-template-columns:248px 212px minmax(0,1fr);min-height:100vh}
+body.set #kids, body.set #work{display:none}
+#settings{display:none;grid-column:2 / 4}
+body.set #settings{display:block}
+
+/* ===== 左：黒い帯 ===== */
+.side{background:var(--ink);color:#E9E4DA;padding:34px 22px 22px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;overflow:auto}
+.mark{font-family:var(--serif);font-style:italic;font-weight:500;font-size:46px;line-height:.9;letter-spacing:.03em;color:#fff;margin:0}
+.mark i{color:var(--gold3);font-style:normal}
+.tagline{font-size:9.5px;letter-spacing:.34em;color:var(--gold3);margin-top:12px;font-weight:500}
+.jpsub{font-size:12px;color:#A9A397;margin-top:4px;letter-spacing:.08em}
+.meta{margin-top:22px;display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#CFC8BB;border:1px solid #3A3E48;border-radius:999px;padding:4px 12px;align-self:flex-start}
+.meta::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold3)}
+.navlbl{font-size:10px;letter-spacing:.3em;color:#777266;margin:34px 0 10px 4px}
+#tabs{display:flex;flex-direction:column;gap:2px}
+#tabs button{display:flex;align-items:baseline;gap:12px;width:100%;text-align:left;background:none;border:none;border-radius:10px;padding:11px 12px;color:#B9B3A7;position:relative;transition:.2s}
+#tabs button .no{font-family:var(--serif);font-style:italic;font-size:17px;color:#6E695E;width:20px;transition:.2s}
+#tabs button:hover{color:#fff;background:rgba(255,255,255,.04)}
+#tabs button.on{color:#fff;background:rgba(255,255,255,.07);font-weight:500}
+#tabs button.on .no{color:var(--gold3)}
+#tabs button.on::before{content:"";position:absolute;left:-22px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--gold3)}
+.sidebtns{margin-top:auto;padding-top:24px;display:flex;flex-direction:column;gap:8px}
+.sidebtns button{background:none;border:1px solid #3A3E48;color:#E9E4DA;border-radius:12px;padding:10px 14px;text-align:left;display:flex;align-items:center;gap:10px;transition:.2s}
+.sidebtns button:hover,.sidebtns button.on{border-color:var(--gold3);color:#fff;background:rgba(217,182,114,.08)}
+.sidebtns svg{width:16px;height:16px;stroke:var(--gold3);fill:none;stroke-width:1.6}
+.ver{font-size:10.5px;color:#6E695E;margin-top:16px;letter-spacing:.08em}
+
+/* ===== 中：出席番号 ===== */
+#kids{border-right:1px solid var(--line);padding:30px 18px;position:sticky;top:0;height:100vh;overflow:auto;background:linear-gradient(#F6F3ED,#F1ECE4)}
+.prog{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.ring{position:relative;width:62px;height:62px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;padding-top:17px;font-family:var(--serif);font-size:19px;font-weight:600}
+.prog .t1{font-size:10px;letter-spacing:.28em;color:var(--mute)}
+.prog .t2{font-family:var(--serif);font-size:24px;line-height:1.1}
+.prog .t2 small{font-size:14px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid button{aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:var(--paper);font-family:var(--serif);font-size:17px;font-weight:600;color:var(--ink2);display:grid;place-items:center;transition:.18s;position:relative;padding:0}
+.grid button:hover{border-color:var(--gold);transform:translateY(-1px);box-shadow:0 3px 10px rgba(28,31,38,.08)}
+.grid button.done{background:var(--ink);border-color:var(--ink);color:#fff}
+.grid button.draft{border:1.5px dashed var(--gold);color:var(--gold)}
+.grid button.over{border:1.5px solid var(--ng);color:var(--ng);background:var(--ngbg)}
+.grid button.on{outline:2px solid var(--gold);outline-offset:3px}
+.legend{margin-top:22px;font-size:11.5px;color:var(--mute);display:grid;gap:6px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid var(--line);background:var(--paper)}
+.legend i.done{background:var(--ink);border-color:var(--ink)} .legend i.draft{border:1.5px dashed var(--gold)} .legend i.over{border:1.5px solid var(--ng);background:var(--ngbg)}
+
+/* ===== 右：作業 ===== */
+#work{padding:44px clamp(24px,4vw,64px) 80px;min-width:0}
+.inner{max-width:880px}
+.hero{display:flex;align-items:flex-end;gap:26px;padding-bottom:22px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.bigno{font-family:var(--serif);font-weight:500;font-size:96px;line-height:.78;letter-spacing:-.02em;color:var(--ink)}
+.bigno span{font-size:22px;font-style:italic;color:var(--gold);letter-spacing:.02em;margin-right:4px;vertical-align:top;line-height:1.6}
+.eyebrow{font-family:var(--serif);font-style:italic;font-size:17px;color:var(--gold);letter-spacing:.04em}
+h2{margin:0;font-size:24px;font-weight:700;letter-spacing:.06em}
+.lead{color:var(--mute);font-size:13.5px;margin:6px 0 0;max-width:640px}
+.sec{margin-top:26px}
+.lbl{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;font-size:13px;font-weight:500;color:var(--ink2)}
+.lbl em{font-family:var(--serif);font-style:italic;font-size:14px;color:var(--gold);font-weight:500;letter-spacing:.04em}
+.lbl small{font-weight:400;color:var(--mute);font-size:12px}
+input[type=text],input[type=number],select,textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--paper);width:100%;transition:.2s;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(184,137,59,.12)}
+textarea{resize:vertical;min-height:80px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:38px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.row>*{flex:1;min-width:200px}
+
+/* ボタン */
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 20px;font-size:14px;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.main:hover{background:var(--gold);border-color:var(--gold)}
+.btn.sm{padding:5px 14px;font-size:12.5px}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.gold:hover{background:var(--ink);border-color:var(--ink)}
+
+/* 文の案 */
+.cands{display:grid;gap:10px}
+.cand{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--paper);transition:.2s}
+.cand:hover{border-color:var(--gold3);box-shadow:0 8px 24px -12px rgba(28,31,38,.18);transform:translateY(-1px)}
+.cand .ix{font-family:var(--serif);font-style:italic;font-size:26px;color:var(--gold);line-height:1;text-align:center}
+.cand .ix small{display:block;font-family:var(--gothic);font-style:normal;font-size:10.5px;color:var(--mute);margin-top:4px}
+.cand p{margin:0;font-family:var(--mincho);font-size:15.5px;line-height:1.9}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:18px;color:var(--mute);font-size:13px;text-align:center;background:rgba(255,253,249,.5)}
+
+/* できた文章（通知表の紙） */
+.sheet{position:relative;margin-top:34px;background:var(--paper);border-radius:4px 18px 18px 18px;box-shadow:0 1px 0 var(--line),0 24px 50px -28px rgba(28,31,38,.35);padding:30px 34px 22px;border:1px solid var(--line2)}
+.sheet::before{content:"FINAL";position:absolute;top:-11px;left:0;background:var(--ink);color:var(--gold3);font-family:var(--serif);font-size:11px;letter-spacing:.3em;padding:2px 12px 2px 14px;border-radius:4px 4px 0 0}
+.sheet .lbl{margin-bottom:10px}
+textarea.out{border:none;box-shadow:none;background:transparent;padding:0 2px;font-family:var(--mincho);font-size:17.5px;line-height:2.2;min-height:150px;
+  background-image:repeating-linear-gradient(transparent,transparent calc(2.2em - 1px),var(--line2) calc(2.2em - 1px),var(--line2) 2.2em);background-attachment:local}
+textarea.out:focus{box-shadow:none}
+.meterrow{display:flex;align-items:center;gap:14px;margin-top:12px}
+.meter{flex:1;height:4px;border-radius:4px;background:var(--line2);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .3s}
+.meter i.near{background:var(--gold)} .meter i.ng{background:var(--ng)}
+.count{font-family:var(--serif);font-size:20px;font-weight:600;white-space:nowrap}
+.count small{font-family:var(--gothic);font-size:12px;color:var(--mute);font-weight:400}
+.count.ng{color:var(--ng)}
+.msg{border-radius:10px;padding:8px 12px;font-size:13px;margin-top:8px;display:flex;gap:8px}
+.msg::before{font-weight:700}
+.msg.ng{background:var(--ngbg);color:var(--ng)} .msg.ng::before{content:"!"}
+.msg.warn{background:var(--warnbg);color:var(--warn)} .msg.warn::before{content:"・"}
+.actions{margin-top:18px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+
+/* 折りたたみ */
+.box{border-top:1px solid var(--line);margin-top:30px;padding-top:4px}
+.box+.box{margin-top:0}
+.box summary{cursor:pointer;list-style:none;padding:14px 0;display:flex;align-items:baseline;gap:10px;font-size:14px;font-weight:500}
+.box summary::-webkit-details-marker{display:none}
+.box summary em{font-family:var(--serif);font-style:italic;color:var(--gold);font-weight:500}
+.box summary::after{content:"+";margin-left:auto;font-family:var(--serif);font-size:22px;color:var(--mute);line-height:1}
+.box[open] summary::after{content:"−"}
+.ex{font-size:13.5px;padding:10px 0;border-bottom:1px dotted var(--line);display:flex;gap:12px;align-items:center;font-family:var(--mincho)}
+.ex span{flex:1}
+.tips{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none;counter-reset:t}
+.tips li{counter-increment:t;display:grid;grid-template-columns:28px 1fr;font-size:13.5px;color:var(--ink2)}
+.tips li::before{content:counter(t,decimal-leading-zero);font-family:var(--serif);font-style:italic;color:var(--gold);font-size:15px}
+.src{font-size:11.5px;color:var(--mute);border-left:2px solid var(--gold3);padding-left:10px;margin-bottom:14px}
+
+/* 総合のチェック */
+.stage{margin-top:18px;border:1px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden}
+.stage h4{margin:0;padding:10px 16px;font-size:13px;font-weight:500;background:linear-gradient(90deg,var(--gold2),transparent);display:flex;gap:10px;align-items:baseline;letter-spacing:.06em}
+.stage h4 em{font-family:var(--serif);font-style:italic;color:var(--gold);font-size:16px}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:10px 16px;border-top:1px solid var(--line2);cursor:pointer;transition:.15s}
+.chk:hover{background:#FBF8F2}
+.chk input{appearance:none;width:18px;height:18px;border:1.5px solid var(--mute);border-radius:6px;margin-top:4px;flex:none;display:grid;place-items:center;transition:.15s;background:var(--paper)}
+.chk input:checked{background:var(--ink);border-color:var(--ink)}
+.chk input:checked::after{content:"";width:5px;height:9px;border:solid var(--gold3);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.chk span{font-family:var(--mincho);font-size:14.5px}
+.optlist .chk{border:1px solid var(--line);border-radius:14px;background:var(--paper);margin-bottom:8px}
+.tag{font-family:var(--gothic);font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-right:8px;white-space:nowrap;vertical-align:1px}
+.tag.知{background:#E1E9F2;color:#33557A}.tag.思{background:#F4E6CF;color:#8A5A16}.tag.態{background:#DFECE3;color:#3E6B4F}
+
+/* 一覧 */
+.tblwrap{margin-top:22px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--paper)}
+table.list{border-collapse:collapse;width:100%;font-size:14px}
+table.list td,table.list th{padding:12px 14px;vertical-align:top;border-bottom:1px solid var(--line2);text-align:left}
+table.list th{font-weight:500;font-size:11px;letter-spacing:.2em;color:var(--mute);background:#FAF7F1}
+table.list td:first-child{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--gold);width:56px}
+table.list td:nth-child(2){font-family:var(--mincho);line-height:1.9}
+table.list tr:last-child td{border-bottom:none}
+.hint{font-size:12px;color:var(--mute)}
+
+/* 設定 */
+#settings .wrap{padding:44px clamp(24px,4vw,64px) 80px;max-width:960px}
+#settings h3{margin:40px 0 4px;font-size:17px;font-weight:700;letter-spacing:.06em;display:flex;align-items:baseline;gap:12px}
+#settings h3 em{font-family:var(--serif);font-style:italic;color:var(--gold);font-weight:500;font-size:20px}
+#settings label.f{display:block;font-size:12.5px;color:var(--mute);margin:14px 0 6px}
+.setbox{border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:4px 20px 18px;margin-top:12px}
+.setbox summary{cursor:pointer;padding:12px 0;font-weight:700}
+
+.toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:10px 22px;border-radius:999px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast::before{content:"✓";color:var(--gold3);margin-right:8px}
+
+@media (max-width:1100px){
+  .app{grid-template-columns:200px 180px minmax(0,1fr)}
+  .mark{font-size:38px}
+  .bigno{font-size:72px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <h1 class="mark">MIYUKI<i>.</i></h1>
+    <div class="tagline">AYUMI WRITING STUDIO</div>
+    <div class="jpsub">あゆみの文章づくり</div>
+    <div class="meta" id="info"></div>
+    <div class="navlbl">SECTIONS</div>
+    <nav id="tabs"></nav>
+    <div class="sidebtns">
+      <button id="btnList"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>一覧・コピー</button>
+      <button id="btnSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
+    </div>
+    <div class="ver">MIYUKI 0.2（試し）</div>
+  </aside>
+  <div id="kids"></div>
+  <div id="work"></div>
+  <section id="settings"><div class="wrap" id="setWrap"></div></section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ===== 保存 ===== */
+const KEY = 'miyuki-v1';
+const TABS = [
+  { id: 'ippan', name: '一般所見', en: 'General Remarks' },
+  { id: 'sogo', name: '総合的な学習の所見', en: 'Integrated Studies' },
+  { id: 'dotoku', name: '道徳', en: 'Moral Education' },
+  { id: 'gaikoku', name: '外国語活動', en: 'Foreign Language Activities' },
+];
+/* 総合の短文：国立教育政策研究所「指導と評価の一体化」参考資料の評価規準の言い方（理解している・気付いている・見通しをもって・根拠を明らかにして・〜しようとしている）に合わせた */
+const DEFAULT_SOGO_STAGES = [
+  { name: '課題の設定', lines: '【思】{テーマ}について、自分なりの問いをもち、課題を決めることができました。\n【思】何をどのように調べるか、見通しをもって計画を立てました。\n【態】{テーマ}に興味をもち、「もっと知りたい」と進んで課題を見つけようとしていました。' },
+  { name: '情報の収集', lines: '【思】本やインターネット、インタビューなど、目的に合った方法で情報を集めました。\n【態】地域の方に進んで話を聞くなど、課題の解決に向けて意欲的に情報を集めようとしていました。\n【知】{テーマ}について調べ、そのよさや特徴を理解しました。' },
+  { name: '整理・分析', lines: '【思】集めた情報を表や図に整理し、比べたり関係付けたりしながら考えました。\n【思】友達の考えと比べながら、自分の考えを確かなものにしていきました。' },
+  { name: 'まとめ・表現', lines: '【思】理由や根拠をはっきりさせながら、自分の考えを分かりやすく伝えました。\n【思】相手や目的に合わせて、伝え方を工夫して発表しました。\n【知】{テーマ}と自分たちの生活とのつながりに気付きました。\n【態】友達と協力しながら、最後まで粘り強く学習に取り組みました。\n【態】学んだことを、これからの自分の生活に生かそうとしています。' },
+];
+function defaults() {
+  return {
+    grade: 5, term: '後期', count: 30,
+    limits: { ippan: 150, sogo: 120, dotoku: 100, gaikoku: 100 },
+    school: { ippan: '', sogo: '', dotoku: '', gaikoku: '' },
+    ng: { ippan: '', sogo: '', dotoku: '', gaikoku: '' },
+    examples: { ippan: '', sogo: '', dotoku: '', gaikoku: '' },
+    sogo: { theme: '', kanten: ['知識・技能', '思考・判断・表現', '主体的に学習に取り組む態度'], stages: DEFAULT_SOGO_STAGES.map(s => ({ ...s })) },
+    dotoku: { materials: '' },
+    gaikoku: { units: '' },
+    kids: { ippan: {}, sogo: {}, dotoku: {}, gaikoku: {} },
+  };
+}
+let S;
+try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = defaults(); }
+for (const k of ['limits', 'school', 'ng', 'examples', 'kids']) S[k] = Object.assign(defaults()[k], S[k] || {});
+let saveTimer;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => localStorage.setItem(KEY, JSON.stringify(S)), 200); }
+
+let cur = { tab: 'ippan', num: 1, view: 'edit' };
+
+/* ===== 小道具 ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const len = s => [...String(s || '').replace(/\s/g, '')].length;
+const pick = (a, i) => a[i % a.length];
+const pad = n => String(n).padStart(2, '0');
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1600); }
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('コピーしました');
+}
+function kid(tab, num) { const t = S.kids[tab]; return t[num] || (t[num] = { text: '' }); }
+function tabsForGrade() {
+  return TABS.filter(t => (t.id !== 'sogo' || S.grade >= 3) && (t.id !== 'gaikoku' || (S.grade === 3 || S.grade === 4)));
+}
+function splitWords(s) { return String(s || '').split(/[、,，\s　・]+/).map(x => x.trim()).filter(Boolean); }
+
+/* ===== 書き方のコツ（出典つき） ===== */
+const TIPS = {
+  ippan: { list: [
+    '「いつ・どの場面で・何をしたか」が分かるように書く。「頑張りました」だけでは、保護者に様子が伝わりません。',
+    'その姿のよさ（学級や友達にとってどんな意味があったか）を一言そえる。',
+    'ほかの子と比べない。できないことより、よさや伸びたことを中心に。',
+    '保護者が読んで分かる言葉で。学校の中だけの言葉はさける。'],
+    src: '通知表の所見文例集（学陽書房・学事出版・東洋館出版社・明治図書など）で、くり返し示されている書き方' },
+  sogo: { list: [
+    '3つの観点で見る：知識・技能（理解している・気付いている）／思考・判断・表現（見通しをもって計画する・目的に合わせて情報を集める・根拠をはっきりさせて考えを伝える）／主体的に学習に取り組む態度（〜しようとしている）。',
+    '探究の流れ（課題→情報→整理・分析→まとめ・表現）にそって、その子が力を出した場面を選ぶ。',
+    '観点と評価規準は学校ごとに決めるもの。学校の規準があれば、その言葉に合わせる。'],
+    src: '国立教育政策研究所『「指導と評価の一体化」のための学習評価に関する参考資料 総合的な学習の時間』をもとにした埼玉県教育局南部教育事務所の資料（令和3年3月）' },
+  dotoku: { list: [
+    '数値で評価しない。その子がどう成長したかを認め、励ます「個人内評価」で書く。学期など大きなまとまりで見る（大くくりなまとまり）。',
+    '2つの視点で見る：①いろいろな立場から考えたか（多面的・多角的）②自分のこととして考えたか（自分との関わり）。',
+    '全体の様子を1文書いてから、「特に「教材名」では〜」と1つの授業を取り上げると具体的になる。',
+    'ほかの子と比べない。「思いやりのある心が育った」など、道徳性を言い切らない。道徳の時間以外のことは書かない。',
+    '発言や作文が苦手な子は、友達の話に聞き入る姿などからも見取る。'],
+    src: '文部科学省『小学校学習指導要領解説 特別の教科 道徳編』をもとにした宮城県総合教育センター・群馬県教育委員会の資料' },
+  gaikoku: { list: [
+    '評定はつけず、目立つよさを文章で書く。',
+    '知識・技能＝英語の音や表現に「慣れ親しむ」、日本語とのちがいに「気付く」／思考・判断・表現＝自分の考えや気持ちを「伝え合う」／主体的に学習に取り組む態度＝相手に配慮しながら進んで伝え合おうとする。',
+    '「正しく」「身に付けた」は5・6年の外国語（教科）の言い方なので使わない。'],
+    src: '国立教育政策研究所『「指導と評価の一体化」のための学習評価に関する参考資料 小学校外国語・外国語活動』（令和2年3月）' },
+};
+
+/* ===== チェック（文字数・使わない言葉・同じ文） ===== */
+const NEG = ['できない', 'できません', 'しない', 'しません', '苦手', 'だめ', 'ダメ', '悪い', 'わがまま', '落ち着きがない'];
+const COMPARE = /誰よりも|だれよりも|クラスで(一番|いちばん|最も|もっとも)|学級で(一番|いちばん|最も|もっとも)|ほかの子|他の子|みんなより/;
+const VAGUE = /頑張りました|がんばりました|すごい|えらい|偉い/;
+const JARGON = ['多面的・多角的', '多面的', '多角的', '資質・能力', '主体的に学習に取り組む', '観点', '道徳的価値', '評価規準'];
+function checks(tab, num, text) {
+  const out = [];
+  const lim = Number(S.limits[tab]) || 0;
+  const n = len(text);
+  if (!text) return { n, html: '' };
+  if (lim && n > lim) out.push(['ng', `${n - lim}文字多いです（${lim}文字以内）`]);
+  const neg = NEG.filter(w => text.includes(w));
+  if (neg.length) out.push(['warn', `「${neg.join('」「')}」は前向きな言い方にできないか見てください`]);
+  const ng = splitWords(S.ng[tab]).filter(w => text.includes(w));
+  if (ng.length) out.push(['ng', `学校で使わない言葉：「${ng.join('」「')}」`]);
+  if (COMPARE.test(text)) out.push(['warn', 'ほかの子と比べる言い方になっていないか見てください（その子自身のよさ・伸びで書く）']);
+  if (VAGUE.test(text)) out.push(['warn', '「頑張りました」「すごい」だけでなく、どんな場面で何をしたかを書くと伝わります']);
+  const jg = JARGON.filter(w => text.includes(w)).filter((w, i, a) => !a.some(x => x !== w && x.includes(w)));
+  if (jg.length) out.push(['warn', `「${jg.join('」「')}」はむずかしい言葉です。保護者に伝わる言い方にできないか見てください`]);
+  if ((text.match(/姿が見られました/g) || []).length >= 2) out.push(['warn', '「姿が見られました」が2回あります。文末を変えると読みやすくなります']);
+  const sents = text.split('。').map(s => s.trim().replace(/[」』）)]+$/, '')).filter(Boolean);
+  const polite = s => /(ます|ました|です|でした|ません|でしょう)$/.test(s);
+  if (sents.some(polite) && sents.some(s => !polite(s) && /(た|だ|である|る)$/.test(s))) out.push(['warn', '「です・ます」と「だ・である」がまざっています']);
+  const same = Object.entries(S.kids[tab]).filter(([k, v]) => Number(k) !== num && v.text && v.text === text).map(([k]) => k);
+  if (same.length) out.push(['warn', `${same.join('・')}番と同じ文です`]);
+  if (tab === 'gaikoku' && /正しく|身に付け|書くことができ|読むことができ/.test(text)) out.push(['warn', '外国語活動は「慣れ親しむ」「気付く」「伝え合う」の言い方が合います（「正しく」「身に付けた」は5・6年の外国語向け）']);
+  if (tab === 'dotoku' && /身に付|理解できた|守れるようになった|心が育|道徳性が/.test(text)) out.push(['warn', '道徳は、道徳性が育ったと言い切らず、「考えた」「思いをもった」など考えの広がり・深まりを書く言い方が合います']);
+  return { n, html: out.map(([c, t]) => `<div class="msg ${c}">${esc(t)}</div>`).join('') };
+}
+function status(tab, num) {
+  const k = S.kids[tab][num];
+  if (!k || !k.text) return k && (k.kw || k.sel?.length || k.mat) ? 'draft' : '';
+  const lim = Number(S.limits[tab]) || 0;
+  return lim && len(k.text) > lim ? 'over' : 'done';
+}
+
+/* ===== 一般所見：言葉の辞書 ===== */
+const FREQ = [
+  { re: /^(毎朝)/, adv: ['毎朝欠かさず', '毎朝こつこつと', '毎朝'] },
+  { re: /^(毎日)/, adv: ['毎日欠かさず', '毎日こつこつと', '毎日'] },
+  { re: /^(毎時間)/, adv: ['毎時間欠かさず', '毎時間', '毎時間こつこつと'] },
+  { re: /^(毎週)/, adv: ['毎週欠かさず', '毎週', '毎週こつこつと'] },
+  { re: /^(いつも)/, adv: ['いつも', 'どんなときも', 'いつも'] },
+  { re: /^(休み時間)/, adv: ['休み時間にも', '休み時間を使って', '休み時間にも'] },
+  { re: /^(一年間|1年間|一年中)/, adv: ['一年間を通して', '一年間欠かさず', '一年間'] },
+];
+const SCENES = [
+  { re: /^(係活動|係|.+係)$/, name: k => /係$/.test(k) && k !== '係' ? k + 'の活動' : '係活動', job: '自分の仕事に',
+    att: ['進んで', '責任をもって', '意欲的に'], val: { d: '学級のために働く', v: '学級のために働こうとする' } },
+  { re: /(当番|日直)/, name: k => k === '当番' ? '当番活動' : k, job: '自分の仕事に',
+    att: ['進んで', '責任をもって', '意欲的に'], val: { d: '学級のために働く', v: '自分の役割を果たそうとする' } },
+  { re: /委員会/, name: k => k === '委員会' ? '委員会活動' : k + 'の活動', job: '委員会の仕事に',
+    att: ['進んで', '責任をもって', '意欲的に'], val: { d: '学校のために働く', v: '全校のために働こうとする' } },
+  { re: /(運動会|学習発表会|音楽会|遠足|修学旅行|林間|宿泊|行事|集会|マラソン大会|持久走)/, name: k => k,
+    att: ['最後まで', '全力で', '仲間と協力して'], val: { d: '学年の一員として力を尽くす', v: '仲間と力を合わせようとする' } },
+  { re: /^(国語|算数|理科|社会|音楽|図工|体育|家庭|学習|授業|生活)(科)?(の学習)?$/, name: k => (k === '学習' || k === '授業') ? '学習' : k.replace(/の学習$/, '') + 'の学習',
+    att: ['意欲的に', '粘り強く', '集中して'], val: { d: '学びを深める', v: '学びを深めようとする' } },
+  { re: /(清掃|掃除)/, name: () => '清掃活動', act: { r: 'すみずみまで掃除をし', d: 'すみずみまで掃除をする' },
+    att: ['黙々と', '進んで', '最後まで'], val: { d: 'みんなが気持ちよく過ごせるようにする', v: 'みんなのために働こうとする' } },
+];
+const ACTS = [
+  { re: /黒板/, r: '黒板をきれいにし', d: '黒板をきれいにする' },
+  { re: /(花|水やり)/, r: '花に水をやり', d: '花に水をやる' },
+  { re: /(生き物|メダカ|めだか|金魚|飼育)/, r: '生き物の世話をし', d: '生き物の世話をする' },
+  { re: /(配り物|配付|プリント)/, r: '配り物をし', d: '配り物をする' },
+  { re: /(片付け|片づけ|整理整頓|整頓)/, r: '身の回りを整理整頓し', d: '身の回りを整理整頓する' },
+  { re: /(発表|挙手)/, r: '自分の考えを発表し', d: '自分の考えを発表する', att: ['積極的に', '自信をもって'], val: { d: '学級の話し合いを深める', v: '学び合いを深めようとする' } },
+  { re: /(あいさつ|挨拶)/, r: '元気よくあいさつをし', d: '元気よくあいさつをする', att: ['自分から', '進んで'], val: { d: '学級に明るい雰囲気をつくる', v: '明るい雰囲気をつくろうとする' } },
+  { re: /(読書|本)/, r: '本に親しみ', d: '本に親しむ', att: ['進んで', '意欲的に'], val: { d: '読書の世界を広げる', v: '読書の世界を広げようとする' } },
+  { re: /(友達|友だち|優し|やさし|困って|思いやり)/, r: '困っている友達に優しく声をかけ', d: '困っている友達に優しく声をかける', att: ['自分から', 'さりげなく'], val: { d: '友達を大切にする', v: '友達を大切にしようとする' } },
+  { re: /(リーダー|まとめ役|班長|代表)/, r: 'リーダーとして友達をまとめ', d: 'リーダーとして友達をまとめる', att: ['進んで', '責任をもって'], val: { d: 'みんなをまとめる', v: 'みんなをまとめようとする' } },
+  { re: /漢字/, r: '漢字の練習に取り組み', d: '漢字の練習に取り組む', att: ['こつこつと', '粘り強く'], val: { d: '力を伸ばす', v: '力を伸ばそうとする' } },
+  { re: /計算/, r: '計算練習に取り組み', d: '計算練習に取り組む', att: ['こつこつと', '粘り強く'], val: { d: '力を伸ばす', v: '力を伸ばそうとする' } },
+  { re: /音読/, r: '音読練習に取り組み', d: '音読練習に取り組む', att: ['こつこつと', '意欲的に'], val: { d: '力を伸ばす', v: '力を伸ばそうとする' } },
+  { re: /(なわとび|縄跳び|縄とび)/, r: 'なわとびの練習に取り組み', d: 'なわとびの練習に取り組む', att: ['粘り強く', '目標に向かって'], val: { d: '自分の記録を伸ばす', v: '自分の記録を伸ばそうとする' } },
+  { re: /(自主学習|自学)/, r: '自主学習に取り組み', d: '自主学習に取り組む', att: ['こつこつと', '意欲的に'], val: { d: '自ら学ぶ', v: '自ら学ぼうとする' } },
+  { re: /宿題/, r: '宿題に取り組み', d: '宿題に取り組む', att: ['こつこつと', 'ていねいに'], val: { d: '学習を積み重ねる', v: '学習を積み重ねようとする' } },
+];
+/* 最後にそえる一文（所見文例集でよく使われる「価値づけ・期待」の結び） */
+const CLOSINGS = [
+  { id: '', name: 'なし' },
+  { id: 'model', name: '学級のお手本', t: 'その取り組みは、学級の友達のよいお手本となっています。' },
+  { id: 'trust', name: '友達からの信頼', t: 'そのひたむきさに、友達からの信頼も厚くなっています。' },
+  { id: 'grow', name: '積み重ねが自信に', t: '一つ一つの積み重ねが、確かな自信につながっています。' },
+  { id: 'next', name: 'これからへの期待', t: 'これからも、そのよさをさまざまな場面で発揮してくれることを期待しています。' },
+];
+function actFromWord(w) {
+  const a = ACTS.find(a => a.re.test(w));
+  if (a) return a;
+  if (/する$/.test(w)) return { r: w.slice(0, -2) + 'し', d: w };
+  if (/し$/.test(w)) return { r: w, d: w.slice(0, -1) + 'する' };
+  if (/(した|しました)$/.test(w)) { const b = w.replace(/(した|しました)$/, ''); return { r: b + 'し', d: b + 'する' }; }
+  return { r: w + 'に取り組み', d: w + 'に取り組む' };
+}
+function makeIppan(kwText, closing) {
+  const words = splitWords(kwText);
+  if (!words.length) return [];
+  let freq = null; const scenes = []; const acts = [];
+  for (let w of words) {
+    const f = FREQ.find(f => f.re.test(w));
+    if (f) { freq = freq || f; w = w.replace(f.re, ''); if (!w) continue; }
+    const sc = SCENES.find(s => s.re.test(w));
+    if (sc) { scenes.push({ ...sc, label: sc.name(w) }); if (sc.act) acts.push(sc.act); continue; }
+    acts.push(actFromWord(w));
+  }
+  // 同じ行動の重なりを除き、「〜に取り組み」が続くときは「AやBに取り組み」にまとめる
+  const uniq = [];
+  for (const a of acts) if (!uniq.find(u => u.r === a.r)) uniq.push(a);
+  const tori = uniq.filter(a => /に取り組み$/.test(a.r));
+  acts.length = 0;
+  uniq.filter(a => !/に取り組み$/.test(a.r)).forEach(a => acts.push(a));
+  if (tori.length) {
+    const objs = tori.map(a => a.r.replace(/に取り組み$/, '')).join('や');
+    acts.push({ ...tori[0], r: objs + 'に取り組み', d: objs + 'に取り組む' });
+  }
+  const sc = scenes[0];
+  const att = (sc?.att || acts.find(a => a.att)?.att || ['進んで', '意欲的に', '一生懸命に']).concat(['意欲的に', '進んで']);
+  const val = sc?.val || acts.find(a => a.val)?.val || { d: '自分の力を発揮する', v: '自分の力を発揮しようとする' };
+  const F = i => freq ? pick(freq.adv, i) : '';
+  const attU = i => { const a = att.filter(x => !(freq && pick(freq.adv, i).includes(x))); return pick(a, i); };
+  const Ar = () => acts.map(a => a.r).join('、');
+  const Ad = () => acts.length ? acts.slice(0, -1).map(a => a.r + '、').join('') + acts[acts.length - 1].d : '';
+  const Ap = () => acts.length ? acts.slice(0, -1).map(a => a.r + '、').join('') + acts[acts.length - 1].r + 'ました' : '';
+  const more = scenes.slice(1).map((s, i) => `また、${s.label}でも${pick(s.att, i + 1)}取り組みました。`).join('');
+  const c = [];
+  if (acts.length) {
+    // 場面（係・行事など）の言葉は「進んで学級のために働く」のように後ろに、行動の言葉は行動の前に
+    c.push(sc && !sc.act
+      ? `${sc.label}では、${F(0)}${Ar()}、${attU(0)}${val.d}姿が見られました。${more}`
+      : `${sc ? sc.label + 'では、' : ''}${F(0)}${attU(0)}${Ar()}、${val.d}姿が見られました。${more}`);
+    const lastTori = /に取り組み$/.test(acts[acts.length - 1].r);
+    c.push(sc && !lastTori ? `${sc.label}に${attU(1)}取り組み、${F(1)}${Ap()}。${more}`
+      : `${sc ? sc.label + 'では、' : ''}${F(1)}${attU(1)}${Ap()}。${more}`);
+    c.push(`${sc ? sc.label + 'で、' : ''}${F(2)}${attU(2)}${Ad()}姿から、${val.v}気持ちが伝わってきました。${more}`);
+  } else if (sc) {
+    const job = sc.job || '';
+    c.push(`${sc.label}では、${F(0)}${attU(0)}${job}取り組み、${val.d}姿が見られました。${more}`);
+    c.push(`${sc.label}では、${F(1)}${attU(1)}${job || '活動に'}取り組みました。${more}`);
+    c.push(`${sc.label}に${attU(2)}取り組む姿から、${val.v}気持ちが伝わってきました。${more}`);
+  }
+  const cl = CLOSINGS.find(x => x.id === closing)?.t || '';
+  return [...new Set(c.map(s => s.replace(/、、/g, '、').replace(/^、/, '') + cl))];
+}
+
+/* ===== 総合 ===== */
+function parseStageLines(lines) {
+  return String(lines || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^【(知|思|態)】\s*(.*)$/);
+    return m ? { k: m[1], t: m[2] } : { k: '', t: l };
+  });
+}
+function fillTheme(t) { return t.replace(/\{テーマ\}/g, S.sogo.theme || '〇〇'); }
+function makeSogo(k) {
+  const parts = [];
+  S.sogo.stages.forEach((st, si) => parseStageLines(st.lines).forEach((ln, li) => {
+    if ((k.sel || []).includes(`${si}-${li}`)) parts.push(fillTheme(ln.t));
+  }));
+  if (k.furi) parts.push(`ふりかえりには「${k.furi.replace(/^「|」$/g, '')}」と書き、学びを自分の生活に生かそうとしています。`);
+  return parts.join('');
+}
+
+/* ===== 道徳 =====
+   型：全体の様子（大くくり）を1文 →「特に「教材」では」で1つの授業を具体的に（群馬県・宮城県の資料の文例の組み立て）
+   視点：自分との関わり／多面的・多角的（言葉は保護者に分かる言い方に置きかえる） */
+const DOTOKU_VIEWS = [
+  { id: 'jibun', name: '自分のこととして考えた（自分との関わり）' },
+  { id: 'tamen', name: 'いろいろな立場から考えた（多面的・多角的）' },
+  { id: 'both', name: 'どちらも' },
+  { id: 'kiku', name: '発言は少ないが、友達の話をよく聞いて考えた' },
+];
+function makeDotoku(k) {
+  const mats = [k.mat, k.mat2].filter(Boolean).map(m => `「${m.replace(/^[「『]|[」』]$/g, '')}」`);
+  if (!mats.length && !k.kw && !k.voice) return [];
+  const T = mats.length ? `特に${mats.join('や')}の学習では、` : '';
+  const kw = splitWords(k.kw).join('や');
+  const about = kw ? `${kw}について、` : '';
+  const v = (k.voice || '').replace(/^「|」$/g, '').replace(/。$/, '');
+  const view = k.view || 'jibun';
+  const OPEN = {
+    jibun: ['道徳の授業では、登場人物を自分に置き換えて、「自分ならどうするか」を考えようとしていました。', '道徳の授業では、これまでの自分の生活を振り返りながら、考えを深めていました。'],
+    tamen: ['道徳の授業では、友達の考えにうなずきながら耳を傾け、いろいろな立場から考えようとしていました。', '道徳の授業では、自分とは違う考えにもふれながら、考えを広げていました。'],
+    both: ['道徳の授業を通して、これまでの自分の考えを広げたり深めたりしていました。', '道徳の授業では、友達の考えを参考にしながら、自分のこととして考えを深めていました。'],
+    kiku: ['道徳の授業では、友達の発言にじっくりと耳を傾け、自分の考えと比べながら思いを深めていました。', '道徳の授業では、友達の考えを聞きながら、ワークシートに自分の思いを丁寧に書き表していました。'],
+  };
+  const SEC = {
+    jibun: v ? [`${T}${about}「${v}」と、自分の行動を見つめ直していました。`, `${T}${about}「${v}」と、これからの自分への思いをもちました。`]
+             : [`${T}${about}自分の経験と重ねて考えることができました。`, `${T}${about}その大切さと実行するむずかしさを、自分のこととして受け止めていました。`],
+    tamen: v ? [`${T}${about}いろいろな考えを比べながら、「${v}」という考えをもちました。`, `${T}${about}友達の考えを聞いて、「${v}」と自分の考えを見直していました。`]
+             : [`${T}${about}登場人物それぞれの立場に立って考えることができました。`, `${T}${about}友達の考えを参考にしながら、よりよい行動を考えることができました。`],
+  };
+  const sec = view === 'tamen' ? SEC.tamen : view === 'both' ? [SEC.tamen[0], SEC.jibun[0]] : SEC.jibun;
+  const hasSec = T || about || v;
+  const c = [];
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+    c.push(OPEN[view][i] + (hasSec ? sec[(i + j) % 2] : ''));
+  }
+  return [...new Set(c.map(s => s.replace(/、、/g, '、')))];
+}
+
+/* ===== 外国語活動 ===== */
+const GK = {
+  知: [k => `${k ? k + 'の' : ''}言い方に慣れ親しみ、日本語との音の違いに気付くことができました。`,
+       k => `${k ? k + 'を表す' : ''}英語の音声や表現に慣れ親しみ、繰り返し口にしていました。`],
+  思: [k => `${k ? k + 'について、' : ''}自分の考えや気持ちを英語で友達と伝え合うことができました。`,
+       k => `${k ? k + 'について' : ''}友達に尋ねたり答えたりしながら、自分の思いを伝え合っていました。`],
+  態: [k => `相手の目を見て反応しながら、進んで英語で${k ? k + 'を' : '自分の思いを'}伝えようとしていました。`,
+       k => `ジェスチャーを交えるなど相手に配慮しながら、${k ? k + 'について' : ''}積極的にやり取りをしようとしていました。`],
+};
+function makeGaikoku(k) {
+  const ks = (k.kanten || []);
+  if (!ks.length) return [];
+  const kw = splitWords(k.kw).join('や');
+  const unit = k.unit ? `「${k.unit.replace(/^[「『]|[」』]$/g, '')}」の学習では、` : '';
+  return [0, 1].map(v => unit + ks.map((x, i) => (i ? 'また、' : '') + GK[x][(v + i) % 2](kw)).join(''));
+}
+
+/* ===== 画面：左のタブと番号 ===== */
+function render() {
+  const ts = tabsForGrade();
+  if (!ts.find(t => t.id === cur.tab)) cur.tab = ts[0].id;
+  $('#info').textContent = `${S.grade}年 ・ ${S.term} ・ ${S.count}人`;
+  $('#tabs').innerHTML = ts.map((t, i) => `<button data-tab="${t.id}" class="${t.id === cur.tab ? 'on' : ''}"><span class="no">${pad(i + 1)}</span>${t.name}</button>`).join('');
+  $('#btnList').classList.toggle('on', cur.view === 'list');
+  renderKids();
+  cur.view === 'list' ? renderList() : renderWork();
+}
+function doneCount() { let d = 0; for (let i = 1; i <= S.count; i++) if (status(cur.tab, i) === 'done') d++; return d; }
+function progHtml() {
+  const d = doneCount(), p = S.count ? d / S.count : 0, C = 2 * Math.PI * 26;
+  return `<div class="ring"><svg width="62" height="62"><circle cx="31" cy="31" r="26" fill="none" stroke="#E4DED3" stroke-width="4"/><circle cx="31" cy="31" r="26" fill="none" stroke="#B8893B" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}" style="transition:stroke-dashoffset .5s"/></svg><b>${Math.round(p * 100)}<small style="font-size:11px">%</small></b></div>
+  <div><div class="t1">COMPLETE</div><div class="t2">${d}<small> / ${S.count}人</small></div></div>`;
+}
+function renderKids() {
+  let h = `<div class="prog" id="prog">${progHtml()}</div><div class="grid">`;
+  for (let i = 1; i <= S.count; i++) {
+    h += `<button data-num="${i}" title="${i}番" class="${status(cur.tab, i)} ${cur.view === 'edit' && i === cur.num ? 'on' : ''}">${i}</button>`;
+  }
+  h += `</div><div class="legend"><span><i class="done"></i>できた</span><span><i class="draft"></i>書きかけ</span><span><i class="over"></i>文字数オーバー</span><span><i></i>まだ</span></div>`;
+  $('#kids').innerHTML = h;
+}
+function lbl(en, jp, small = '') { return `<div class="lbl"><em>${en}</em>${jp}${small ? `<small>${small}</small>` : ''}</div>`; }
+function tipsBox(tab) {
+  const t = TIPS[tab];
+  return `<details class="box"><summary><em>Guide</em>書き方のコツ</summary><ol class="tips">${t.list.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ol><div class="src">出典：${esc(t.src)}</div></details>`;
+}
+function examplesBox(tab) {
+  const ex = String(S.examples[tab] || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const school = S.school[tab];
+  let h = '';
+  if (school) h += `<details class="box"><summary><em>School</em>学校の書き方</summary><div style="white-space:pre-wrap;font-size:13.5px;padding-bottom:14px;font-family:var(--mincho)">${esc(school)}</div></details>`;
+  h += `<details class="box"><summary><em>Samples</em>お手本の文例（${ex.length}件）</summary>`;
+  h += ex.length ? ex.map((e, i) => `<div class="ex"><span>${esc(e)}</span><button class="btn sm" data-useex="${i}">下書きに使う</button></div>`).join('')
+                 : `<div class="hint" style="padding-bottom:14px">まだありません。設定の「お手本の文例」に、実際のあゆみの文例を1行に1つずつ貼ってください。</div>`;
+  return h + `</details>`;
+}
+function meterHtml(n, lim) {
+  const p = lim ? Math.min(100, n / lim * 100) : 0;
+  const cls = lim && n > lim ? 'ng' : lim && n > lim * 0.9 ? 'near' : '';
+  return `<div class="meter"><i id="meterFill" class="${cls}" style="width:${p}%"></i></div>`;
+}
+function outBox(tab, num, k) {
+  const c = checks(tab, num, k.text);
+  const lim = Number(S.limits[tab]) || 0;
+  return `<div class="sheet">${lbl('Final', 'できた文章', '直してかまいません')}
+  <textarea class="out" id="out" placeholder="上の案から「これにする」を押すと、ここに入ります。">${esc(k.text)}</textarea>
+  <div class="meterrow">${lim ? meterHtml(c.n, lim) : '<span style="flex:1"></span>'}<div class="count ${lim && c.n > lim ? 'ng' : ''}" id="cnt">${c.n}<small> ${lim ? `/ ${lim}文字` : '文字'}</small></div></div>
+  <div id="chk">${c.html}</div>
+  <div class="actions"><button class="btn" id="copyOne">この文章をコピー</button><button id="nextKid" class="btn main">次の番号へ　→</button></div></div>`;
+}
+function candList(cands) {
+  if (!cands.length) return `<div class="empty">ここに文の案が出ます。</div>`;
+  return `<div class="cands">${cands.map((c, i) => `<div class="cand"><div class="ix">${pad(i + 1)}<small>${len(c)}字</small></div><p>${esc(c)}</p><button class="btn sm gold" data-usecand="${i}">これにする</button></div>`).join('')}</div>`;
+}
+let lastCands = [];
+
+function renderWork() {
+  const tab = cur.tab, num = cur.num, k = kid(tab, num);
+  const T = TABS.find(t => t.id === tab);
+  const hero = lead => `<div class="hero"><div class="bigno"><span>No.</span>${pad(num)}</div><div><div class="eyebrow">${T.en}</div><h2>${T.name}</h2><p class="lead">${lead}</p></div></div>`;
+  let h = '';
+  if (tab === 'ippan') {
+    lastCands = makeIppan(k.kw, k.closing);
+    h += hero('その子の特筆すべきことを、キーワードで入れてください。「進んで」「欠かさず」などはMIYUKIが補います。');
+    h += `<div class="sec">${lbl('Keywords', 'キーワード', '「、」や空白で区切る　例：毎朝黒板、係活動')}
+    <input type="text" id="kw" value="${esc(k.kw)}" placeholder="毎朝黒板、係活動"></div>
+    <div class="sec">${lbl('Closing', '最後にそえる一文', 'よさの価値づけ・これからへの期待')}
+    <select id="closing">${CLOSINGS.map(c => `<option value="${c.id}" ${c.id === (k.closing || '') ? 'selected' : ''}>${c.name}${c.t ? '　―　' + c.t : ''}</option>`).join('')}</select></div>
+    <div class="sec">${lbl('Drafts', '文の案')}<div id="cands">${candList(lastCands)}</div></div>`;
+  } else if (tab === 'sogo') {
+    h += hero(`テーマ：<b style="color:var(--ink)">${esc(S.sogo.theme || '（設定でテーマを入れてください）')}</b>　その子のふりかえりを見ながら、合う短文にチェックを入れてください。探究の流れの順につながります。`);
+    S.sogo.stages.forEach((st, si) => {
+      h += `<div class="stage"><h4><em>${pad(si + 1)}</em>${esc(st.name)}</h4>`;
+      parseStageLines(st.lines).forEach((ln, li) => {
+        const id = `${si}-${li}`;
+        const kn = ln.k ? `<span class="tag ${ln.k}" title="${esc(S.sogo.kanten[{ 知: 0, 思: 1, 態: 2 }[ln.k]])}">${ln.k}</span>` : '';
+        h += `<label class="chk"><input type="checkbox" data-sel="${id}" ${(k.sel || []).includes(id) ? 'checked' : ''}><span>${kn}${esc(fillTheme(ln.t))}</span></label>`;
+      });
+      h += `</div>`;
+    });
+    h += `<div class="sec">${lbl('Reflection', 'ふりかえりの言葉', '入れると最後に1文足します・なくてもよい')}
+    <input type="text" id="furi" value="${esc(k.furi)}" placeholder="例：地域の人の思いを知って、自分も町を大切にしたい"></div>`;
+  } else if (tab === 'dotoku') {
+    lastCands = makeDotoku(k);
+    const mats = String(S.dotoku.materials || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const opt = v => `<option value="">（選ぶ）</option>` + mats.map(m => `<option ${m === v ? 'selected' : ''}>${esc(m)}</option>`).join('');
+    h += hero('学期全体の様子を1文、そのあと心に残った授業を1つ取り上げる形で文ができます。ふりかえり・ワークシートからその子の考えを入れてください。');
+    h += `<div class="sec">${lbl('View', 'どんな学びの姿か')}<select id="view">${DOTOKU_VIEWS.map(o => `<option value="${o.id}" ${(k.view || 'jibun') === o.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></div>
+    <div class="sec row"><div>${lbl('Material', '取り上げる教材')}${mats.length ? `<select id="mat">${opt(k.mat)}</select>` : `<input type="text" id="mat" value="${esc(k.mat)}" placeholder="教材名（設定で一覧を貼ると選べます）">`}</div>
+    <div>${lbl('Material 2', '2つ目の教材', 'なくてもよい')}${mats.length ? `<select id="mat2">${opt(k.mat2)}</select>` : `<input type="text" id="mat2" value="${esc(k.mat2)}">`}</div></div>
+    <div class="sec">${lbl('Theme', '考えたこと', 'キーワード　例：友達の気持ち、約束')}<input type="text" id="kw" value="${esc(k.kw)}"></div>
+    <div class="sec">${lbl('Voice', 'その子の言葉', 'ワークシートから・短く　例：自分も困っている人に声をかけたい')}<input type="text" id="voice" value="${esc(k.voice)}"></div>
+    <div class="sec">${lbl('Drafts', '文の案')}<div id="cands">${candList(lastCands)}</div></div>`;
+  } else if (tab === 'gaikoku') {
+    lastCands = makeGaikoku(k);
+    const units = String(S.gaikoku.units || '').split('\n').map(s => s.trim()).filter(Boolean);
+    h += hero('3・4年の外国語活動。評定はせず、観点に照らして特に目立つよさを文章で書きます。「気付く」「慣れ親しむ」「伝え合う」の言い方にそろえます。');
+    h += `<div class="sec">${lbl('Unit', '単元・活動')}${units.length ? `<select id="unit"><option value="">（選ぶ）</option>${units.map(u => `<option ${u === k.unit ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>` : `<input type="text" id="unit" value="${esc(k.unit)}" placeholder="例：好きなものをつたえよう（設定で一覧を貼ると選べます）">`}</div>
+    <div class="sec optlist">${lbl('Strengths', '目立ったよさ（観点）')}
+    ${[['知', '知識・技能（気付く・慣れ親しむ）'], ['思', '思考・判断・表現（伝え合う）'], ['態', '主体的に学習に取り組む態度（相手に配慮して進んで）']].map(([x, t]) =>
+      `<label class="chk"><input type="checkbox" data-kanten="${x}" ${(k.kanten || []).includes(x) ? 'checked' : ''}><span><span class="tag ${x}">${x}</span>${t}</span></label>`).join('')}</div>
+    <div class="sec">${lbl('Keywords', 'キーワード', 'なくてもよい　例：好きな色、数')}<input type="text" id="kw" value="${esc(k.kw)}"></div>
+    <div class="sec">${lbl('Drafts', '文の案')}<div id="cands">${candList(lastCands)}</div></div>`;
+  }
+  h += outBox(tab, num, k) + tipsBox(tab) + examplesBox(tab);
+  $('#work').innerHTML = `<div class="inner">${h}</div>`;
+}
+function refreshOut() {
+  const k = kid(cur.tab, cur.num), c = checks(cur.tab, cur.num, k.text), lim = Number(S.limits[cur.tab]) || 0;
+  $('#cnt').className = 'count ' + (lim && c.n > lim ? 'ng' : '');
+  $('#cnt').innerHTML = `${c.n}<small> ${lim ? `/ ${lim}文字` : '文字'}</small>`;
+  const m = $('#meterFill');
+  if (m) { m.style.width = Math.min(100, c.n / lim * 100) + '%'; m.className = lim && c.n > lim ? 'ng' : lim && c.n > lim * 0.9 ? 'near' : ''; }
+  $('#chk').innerHTML = c.html;
+  refreshKid();
+}
+function refreshKid() {
+  const b = $(`#kids button[data-num="${cur.num}"]`); if (b) b.className = `${status(cur.tab, cur.num)} on`;
+  const p = $('#prog'); if (p) p.innerHTML = progHtml();
+}
+function refreshCands() {
+  const k = kid(cur.tab, cur.num);
+  lastCands = cur.tab === 'ippan' ? makeIppan(k.kw, k.closing) : cur.tab === 'dotoku' ? makeDotoku(k) : cur.tab === 'gaikoku' ? makeGaikoku(k) : [];
+  const e = $('#cands'); if (e) e.innerHTML = candList(lastCands);
+}
+
+/* ===== 一覧 ===== */
+function renderList() {
+  const tab = cur.tab, T = TABS.find(t => t.id === tab), lim = Number(S.limits[tab]) || 0;
+  let rows = '', done = 0;
+  for (let i = 1; i <= S.count; i++) {
+    const t = S.kids[tab][i]?.text || ''; if (t) done++;
+    const n = len(t);
+    rows += `<tr><td>${pad(i)}</td><td>${esc(t) || '<span class="hint">まだ</span>'}</td><td style="white-space:nowrap;${lim && n > lim ? 'color:var(--ng);font-weight:700' : 'color:var(--mute)'}">${t ? n + '字' : ''}</td></tr>`;
+  }
+  $('#work').innerHTML = `<div class="inner"><div class="hero"><div class="bigno" style="font-size:72px">${done}<span style="vertical-align:baseline;margin-left:6px">/ ${S.count}</span></div><div><div class="eyebrow">Overview</div><h2>一覧 ／ ${T.name}</h2><p class="lead">「Excel用にコピー」で、番号と文章を2列にしてコピーします。Excelや校務のシステムに貼りつけてください。</p></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn main" id="copyAll">Excel用にコピー（番号＋文章）</button><button class="btn" id="copyTexts">文章だけコピー</button><button class="btn" id="backEdit">← 入力にもどる</button></div>
+  <div class="tblwrap"><table class="list"><tr><th>NO.</th><th>文章</th><th>文字数</th></tr>${rows}</table></div></div>`;
+}
+
+/* ===== 設定 ===== */
+function renderSettings() {
+  const ta = (id, v, ph, rows = 4) => `<textarea id="${id}" rows="${rows}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
+  const H = (en, jp) => `<h3><em>${en}</em>${jp}</h3>`;
+  let h = `<div class="hero"><div><div class="eyebrow">Settings</div><h2>設定</h2><p class="lead">入れた内容はこのパソコンのブラウザの中だけに保存されます。名前は入れず、出席番号で管理します。</p></div></div>
+  ${H('Class', '学年・学期・人数')}
+  <div class="row">
+    <div><label class="f">学年</label><select id="s_grade">${[1, 2, 3, 4, 5, 6].map(g => `<option value="${g}" ${g === S.grade ? 'selected' : ''}>${g}年</option>`).join('')}</select>
+    <div class="hint" style="margin-top:6px">外国語活動は3・4年だけ、総合は3年から出ます。</div></div>
+    <div><label class="f">学期</label><select id="s_term">${['前期', '後期', '1学期', '2学期', '3学期'].map(t => `<option ${t === S.term ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div><label class="f">人数（出席番号の最後）</label><input type="number" id="s_count" min="1" max="45" value="${S.count}"></div>
+  </div>
+  ${H('Length', '文字数（○文字以内）')}
+  <div class="row">${TABS.map(t => `<div><label class="f">${t.name}</label><input type="number" data-limit="${t.id}" min="0" value="${S.limits[t.id]}"></div>`).join('')}</div>
+  <div class="hint" style="margin-top:6px">0 にすると文字数を見ません。</div>
+  ${H('Integrated', '総合：テーマと短文の型')}
+  <label class="f">今年の探究のテーマ（短文の {テーマ} に入ります）</label><input type="text" id="s_theme" value="${esc(S.sogo.theme)}" placeholder="例：わたしたちの町の川">
+  <label class="f">学校の観点の名前（知・思・態の3つ）</label>
+  <div class="row">${S.sogo.kanten.map((k, i) => `<input type="text" data-kanten-name="${i}" value="${esc(k)}">`).join('')}</div>
+  <div class="hint" style="margin-top:6px">短文は1行に1つ。頭に【知】【思】【態】をつけると観点の印がつきます。{テーマ} はテーマに置きかわります。</div>
+  ${S.sogo.stages.map((st, i) => `<label class="f">${i + 1}．<input type="text" data-stage-name="${i}" value="${esc(st.name)}" style="width:220px;display:inline-block;margin-left:6px"></label>${ta('', st.lines, '', 4).replace('<textarea id=""', `<textarea data-stage-lines="${i}"`)}`).join('')}
+  <div style="margin-top:10px"><button class="btn sm" id="s_resetStages">短文の型を、最新のお手本にもどす</button></div>
+  ${H('Moral', '道徳：教材の一覧')}
+  <div class="hint">1行に1つ。カスタネット2027「学校の設定」の道徳の予定から、教材名をコピーして貼れます。</div>
+  ${ta('s_mats', S.dotoku.materials, '例：\nはしの上のおおかみ\n雨のバスていりゅう所で', 6)}
+  ${S.grade === 3 || S.grade === 4 ? `${H('English', '外国語活動：単元・活動の一覧')}<div class="hint">1行に1つ。</div>${ta('s_units', S.gaikoku.units, '例：\nHello, world!\nI like blue.', 5)}` : ''}
+  ${H('Samples', 'お手本の文例・学校の書き方・使わない言葉')}
+  <div class="hint">学校PCではファイルを選べないので、コピーして貼りつけてください。</div>
+  ${tabsForGrade().map(t => `<details class="setbox" open><summary>${t.name}</summary>
+    <label class="f">お手本の文例（実際のあゆみの文例を1行に1つ。名前は「〇〇」に）</label>${ta('', S.examples[t.id], '', 5).replace('<textarea id=""', `<textarea data-ex="${t.id}"`)}
+    <label class="f">学校の書き方（学校から出ている書き方の例をそのまま貼る）</label>${ta('', S.school[t.id], '', 4).replace('<textarea id=""', `<textarea data-school="${t.id}"`)}
+    <label class="f">使わない言葉（「、」で区切る）</label><input type="text" data-ng="${t.id}" value="${esc(S.ng[t.id])}" placeholder="例：頑張った、すごい">
+  </details>`).join('')}
+  ${H('Data', 'データ')}
+  <button class="btn" id="s_clearKids">入力した文章をすべて消す</button>
+  <div style="margin-top:34px"><button class="btn main" id="s_close">設定を閉じる</button></div>`;
+  $('#setWrap').innerHTML = h;
+}
+
+/* ===== 操作 ===== */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.tab) { cur.tab = t.dataset.tab; document.body.classList.remove('set'); $('#btnSet').classList.remove('on'); render(); return; }
+  if (t.dataset.num) { cur.num = Number(t.dataset.num); cur.view = 'edit'; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.usecand != null) { kid(cur.tab, cur.num).text = lastCands[t.dataset.usecand]; save(); $('#out').value = kid(cur.tab, cur.num).text; refreshOut(); toast('文章に入れました'); return; }
+  if (t.dataset.useex != null) {
+    const ex = String(S.examples[cur.tab] || '').split('\n').map(s => s.trim()).filter(Boolean);
+    kid(cur.tab, cur.num).text = ex[t.dataset.useex]; save(); $('#out').value = ex[t.dataset.useex]; refreshOut(); return;
+  }
+  switch (t.id) {
+    case 'copyOne': copy(kid(cur.tab, cur.num).text || ''); break;
+    case 'nextKid': if (cur.num < S.count) { cur.num++; render(); window.scrollTo(0, 0); } break;
+    case 'btnList': cur.view = cur.view === 'list' ? 'edit' : 'list'; document.body.classList.remove('set'); $('#btnSet').classList.remove('on'); render(); break;
+    case 'backEdit': cur.view = 'edit'; render(); break;
+    case 'copyAll': { let s = ''; for (let i = 1; i <= S.count; i++) s += `${i}\t${(S.kids[cur.tab][i]?.text || '').replace(/\n/g, '')}\n`; copy(s); break; }
+    case 'copyTexts': { let s = ''; for (let i = 1; i <= S.count; i++) s += `${(S.kids[cur.tab][i]?.text || '').replace(/\n/g, '')}\n`; copy(s); break; }
+    case 'btnSet': { const on = document.body.classList.toggle('set'); t.classList.toggle('on', on); if (on) { renderSettings(); window.scrollTo(0, 0); } else render(); break; }
+    case 's_close': document.body.classList.remove('set'); $('#btnSet').classList.remove('on'); render(); break;
+    case 's_resetStages': if (confirm('総合の短文の型を、最新のお手本にもどします。自分で直した短文は消えます。よろしいですか？')) { S.sogo.stages = DEFAULT_SOGO_STAGES.map(s => ({ ...s })); save(); renderSettings(); toast('もどしました'); } break;
+    case 's_clearKids': if (confirm('入力した文章をすべて消します。もとにはもどせません。よろしいですか？')) { S.kids = defaults().kids; save(); toast('消しました'); } break;
+  }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  // 入力画面
+  if (el.closest('#work')) {
+    const k = kid(cur.tab, cur.num);
+    if (el.id === 'out') { k.text = el.value; save(); refreshOut(); return; }
+    if (['kw', 'voice', 'furi', 'mat', 'mat2', 'view', 'unit', 'closing'].includes(el.id)) { k[el.id] = el.value; }
+    if (el.dataset.sel) { const s = new Set(k.sel || []); el.checked ? s.add(el.dataset.sel) : s.delete(el.dataset.sel); k.sel = [...s]; }
+    if (el.dataset.kanten) { const order = ['知', '思', '態']; const s = new Set(k.kanten || []); el.checked ? s.add(el.dataset.kanten) : s.delete(el.dataset.kanten); k.kanten = order.filter(x => s.has(x)); }
+    if (cur.tab === 'sogo' && (el.dataset.sel || el.id === 'furi')) { k.text = makeSogo(k); $('#out').value = k.text; refreshOut(); }
+    else refreshCands();
+    save();
+    refreshKid();
+    return;
+  }
+  // 設定画面
+  if (el.closest('#settings')) {
+    if (el.id === 's_grade') { S.grade = Number(el.value); renderSettings(); }
+    if (el.id === 's_term') S.term = el.value;
+    if (el.id === 's_count') S.count = Math.max(1, Math.min(45, Number(el.value) || 1));
+    if (el.dataset.limit) S.limits[el.dataset.limit] = Number(el.value) || 0;
+    if (el.id === 's_theme') S.sogo.theme = el.value;
+    if (el.dataset.kantenName) S.sogo.kanten[el.dataset.kantenName] = el.value;
+    if (el.dataset.stageName) S.sogo.stages[el.dataset.stageName].name = el.value;
+    if (el.dataset.stageLines) S.sogo.stages[el.dataset.stageLines].lines = el.value;
+    if (el.id === 's_mats') S.dotoku.materials = el.value;
+    if (el.id === 's_units') S.gaikoku.units = el.value;
+    if (el.dataset.ex) S.examples[el.dataset.ex] = el.value;
+    if (el.dataset.school) S.school[el.dataset.school] = el.value;
+    if (el.dataset.ng) S.ng[el.dataset.ng] = el.value;
+    save();
+  }
+});
+document.addEventListener('change', e => { if (e.target.matches('#work select, #settings select')) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+
+render();
+</script>
+</body>
+</html>
