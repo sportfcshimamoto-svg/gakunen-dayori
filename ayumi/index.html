@@ -188,6 +188,17 @@ table.list tr:last-child td{border-bottom:none}
 .setbox{border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:4px 20px 18px;margin-top:12px}
 .setbox summary{cursor:pointer;padding:12px 0;font-weight:700}
 
+/* 鍵の画面 */
+#lock{position:fixed;inset:0;z-index:50;background:var(--ink);color:#E9E4DA;display:none;align-items:center;justify-content:center;padding:24px}
+body.locked #lock{display:flex}
+body.locked .app{visibility:hidden}
+#lock .in{width:min(360px,100%);text-align:center}
+#lock .mark{font-size:52px}
+#lock p{font-size:13px;color:#A9A397;margin:18px 0 14px}
+#lock input{text-align:center;font-size:18px;letter-spacing:.2em;background:#272B34;border-color:#3A3E48;color:#fff}
+#lock .btn{margin-top:14px;width:100%;justify-content:center;background:var(--gold);border-color:var(--gold);color:#fff}
+#lock .err{color:#E8A090;font-size:13px;min-height:1.6em;margin-top:8px}
+#lock .forgot{background:none;border:none;color:#777266;font-size:12px;margin-top:22px;text-decoration:underline}
 .toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:10px 22px;border-radius:999px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast::before{content:"✓";color:var(--gold3);margin-right:8px}
@@ -252,13 +263,22 @@ table.list tr:last-child td{border-bottom:none}
     <div class="sidebtns">
       <button id="btnList"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>一覧・Excel</button>
       <button id="btnSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
+      <button id="btnLock" style="display:none"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>鍵をかける</button>
     </div>
-    <div class="ver">MIYUKI 0.3（試し）</div>
+    <div class="ver">MIYUKI 0.4（試し）</div>
   </aside>
   <div id="kids"></div>
   <div id="work"></div>
   <section id="settings"><div class="wrap" id="setWrap"></div></section>
 </div>
+<div id="lock"><div class="in">
+  <h1 class="mark">MIYUKI<i>.</i></h1>
+  <p>パスワードを入れてください</p>
+  <input type="password" id="lockPw" autocomplete="current-password" aria-label="パスワード">
+  <button class="btn" id="lockGo">開く</button>
+  <div class="err" id="lockErr"></div>
+  <button class="forgot" id="lockForgot">パスワードを忘れたとき</button>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -807,6 +827,13 @@ function renderSettings() {
     <label class="f">学校の書き方（学校から出ている書き方の例をそのまま貼る）</label>${ta('', S.school[t.id], '', 4).replace('<textarea id=""', `<textarea data-school="${t.id}"`)}
     <label class="f">使わない言葉（「、」で区切る）</label><input type="text" data-ng="${t.id}" value="${esc(S.ng[t.id])}" placeholder="例：頑張った、すごい">
   </details>`).join('')}
+  ${H('Lock', 'パスワード')}
+  <div class="hint">開くときにパスワードを聞きます（この機械のこのブラウザだけ）。かんたんな鍵なので、大事な情報（名前など）は入れないでください。</div>
+  <div class="row" style="margin-top:10px">
+    <div><label class="f">${lockHash() ? '新しいパスワード' : 'パスワード'}</label><input type="password" id="s_pw1" autocomplete="new-password"></div>
+    <div><label class="f">もう一度</label><input type="password" id="s_pw2" autocomplete="new-password"></div>
+  </div>
+  <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm" id="s_pwSet">${lockHash() ? 'パスワードを変える' : 'パスワードを作る'}</button>${lockHash() ? '<button class="btn sm" id="s_pwOff">パスワードをやめる</button>' : ''}</div>
   ${H('Data', 'データ')}
   <button class="btn" id="s_clearKids">${S.grade}年${S.cls}組の文章をすべて消す</button>
   <div style="margin-top:34px"><button class="btn main" id="s_close">設定を閉じる</button></div>`;
@@ -880,7 +907,41 @@ document.addEventListener('change', e => {
     render(); toast(`${S.grade}年${S.cls}組にしました`); return;
   } if (e.target.matches('#work select, #settings select')) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 
-render();
+/* ===== かんたんな鍵（パスワードは SHA-256 にして、この機械にだけ保存） ===== */
+const LOCK_KEY = 'miyuki-lock';
+const lockHash = () => localStorage.getItem(LOCK_KEY) || '';
+async function hashPw(pw) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('miyuki:' + pw));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function showLockBtn() { $('#btnLock').style.display = lockHash() ? '' : 'none'; }
+function lockNow() { document.body.classList.add('locked'); $('#lockPw').value = ''; $('#lockErr').textContent = ''; setTimeout(() => $('#lockPw').focus(), 50); }
+async function tryUnlock() {
+  if (await hashPw($('#lockPw').value) === lockHash()) { document.body.classList.remove('locked'); $('#lockPw').value = ''; render(); }
+  else { $('#lockErr').textContent = 'パスワードがちがいます'; $('#lockPw').select(); }
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'lockGo') tryUnlock();
+  if (t.id === 'btnLock') lockNow();
+  if (t.id === 'lockForgot') {
+    if (confirm('パスワードを忘れたときは、MIYUKIに入れた内容（文章・設定）をすべて消して、はじめからにします。もとにはもどせません。消しますか？')) {
+      localStorage.removeItem(KEY); localStorage.removeItem(LOCK_KEY); location.reload();
+    }
+  }
+  if (t.id === 's_pwSet') {
+    const a = $('#s_pw1').value, b = $('#s_pw2').value;
+    if (!a) { alert('パスワードを入れてください'); return; }
+    if (a !== b) { alert('2つのパスワードがちがいます'); return; }
+    localStorage.setItem(LOCK_KEY, await hashPw(a)); renderSettings(); showLockBtn(); toast('パスワードを決めました');
+  }
+  if (t.id === 's_pwOff') {
+    if (confirm('パスワードをやめますか？')) { localStorage.removeItem(LOCK_KEY); renderSettings(); showLockBtn(); toast('パスワードをやめました'); }
+  }
+});
+$('#lockPw').addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+showLockBtn();
+if (lockHash()) lockNow(); else render();
 </script>
 </body>
 </html>
