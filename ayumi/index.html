@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MIYUKI あゆみの文章づくり</title>
+<title>MIYUKI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1C1F26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MIYUKI">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -34,7 +41,11 @@ body.set #settings{display:block}
 .mark{font-family:var(--serif);font-style:italic;font-weight:500;font-size:46px;line-height:.9;letter-spacing:.03em;color:#fff;margin:0}
 .mark i{color:var(--gold3);font-style:normal}
 .tagline{font-size:9.5px;letter-spacing:.34em;color:var(--gold3);margin-top:12px;font-weight:500}
-.jpsub{font-size:12px;color:#A9A397;margin-top:4px;letter-spacing:.08em}
+.room{display:flex;gap:8px;margin-top:22px}
+.room select{background-color:#272B34;color:#fff;border:1px solid #3A3E48;border-radius:10px;padding:8px 30px 8px 12px;font-size:14px;width:auto;flex:1;
+  background-image:linear-gradient(45deg,transparent 50%,#D9B672 50%),linear-gradient(135deg,#D9B672 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%}
+.room select:focus{border-color:var(--gold3);box-shadow:none}
+.room select option{color:#1C1F26;background:#fff}
 .meta{margin-top:22px;display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#CFC8BB;border:1px solid #3A3E48;border-radius:999px;padding:4px 12px;align-self:flex-start}
 .meta::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold3)}
 .navlbl{font-size:10px;letter-spacing:.3em;color:#777266;margin:34px 0 10px 4px}
@@ -186,22 +197,63 @@ table.list tr:last-child td{border-bottom:none}
   .mark{font-size:38px}
   .bigno{font-size:72px}
 }
+/* ===== スマホ ===== */
+@media (max-width:760px){
+  body{font-size:15px}
+  .app{display:block;min-height:0}
+  .side{position:static;height:auto;padding:18px 16px 14px;display:block}
+  .mark{font-size:34px;display:inline-block}
+  .tagline{display:inline-block;margin:0 0 0 10px;vertical-align:4px}
+  .room{margin-top:12px}
+  .meta{margin-top:10px}
+  .navlbl,.ver{display:none}
+  #tabs{flex-direction:row;overflow-x:auto;gap:6px;margin-top:12px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  #tabs button{width:auto;flex:none;white-space:nowrap;padding:8px 12px;border:1px solid #3A3E48}
+  #tabs button.on::before{display:none}
+  #tabs button.on{border-color:var(--gold3)}
+  .sidebtns{flex-direction:row;padding-top:12px}
+  .sidebtns button{flex:1;justify-content:center;padding:9px 10px}
+  #kids{position:static;height:auto;padding:14px 16px;border-right:none;border-bottom:1px solid var(--line)}
+  .prog{margin-bottom:10px;gap:10px}
+  .ring{width:46px;height:46px}.ring svg{width:46px;height:46px}.ring b{padding-top:12px;font-size:15px}
+  .grid{display:flex;overflow-x:auto;gap:8px;padding:4px 2px 8px;-webkit-overflow-scrolling:touch}
+  .grid button{flex:none;width:44px;height:44px}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
+  #work,#settings .wrap{padding:22px 16px 60px}
+  #settings{grid-column:auto}
+  .hero{gap:14px}
+  .bigno{font-size:56px}
+  h2{font-size:20px}
+  .cand{grid-template-columns:34px 1fr;padding:12px}
+  .cand .btn{grid-column:1 / -1;justify-self:end}
+  .sheet{padding:24px 16px 16px}
+  textarea.out{font-size:16px}
+  input[type=text],input[type=number],select,textarea{font-size:16px}
+  .row>*{min-width:100%}
+  table.list td,table.list th{padding:10px 8px}
+  .actions .btn{flex:1;justify-content:center}
+  .lbl{flex-wrap:wrap;gap:2px 10px}
+  .lbl small{flex-basis:100%}
+}
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="side">
     <h1 class="mark">MIYUKI<i>.</i></h1>
-    <div class="tagline">AYUMI WRITING STUDIO</div>
-    <div class="jpsub">あゆみの文章づくり</div>
+    <div class="tagline">REPORT CARD STUDIO</div>
+    <div class="room">
+      <select id="r_grade" aria-label="学年"></select>
+      <select id="r_cls" aria-label="組"></select>
+    </div>
     <div class="meta" id="info"></div>
     <div class="navlbl">SECTIONS</div>
     <nav id="tabs"></nav>
     <div class="sidebtns">
-      <button id="btnList"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>一覧・コピー</button>
+      <button id="btnList"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>一覧・Excel</button>
       <button id="btnSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
     </div>
-    <div class="ver">MIYUKI 0.2（試し）</div>
+    <div class="ver">MIYUKI 0.3（試し）</div>
   </aside>
   <div id="kids"></div>
   <div id="work"></div>
@@ -228,7 +280,7 @@ const DEFAULT_SOGO_STAGES = [
 ];
 function defaults() {
   return {
-    grade: 5, term: '後期', count: 30,
+    grade: 5, cls: 1, classes: 3, term: '後期', count: 30,
     limits: { ippan: 150, sogo: 120, dotoku: 100, gaikoku: 100 },
     school: { ippan: '', sogo: '', dotoku: '', gaikoku: '' },
     ng: { ippan: '', sogo: '', dotoku: '', gaikoku: '' },
@@ -242,8 +294,21 @@ function defaults() {
 let S;
 try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = defaults(); }
 for (const k of ['limits', 'school', 'ng', 'examples', 'kids']) S[k] = Object.assign(defaults()[k], S[k] || {});
+/* 学年・組ごとに、人数と文章を分けて持つ（rooms["5-1"] = { count, kids }）。0.2 までの文章は、そのときの学年の1組に入れる */
+if (!S.rooms) S.rooms = { [`${S.grade}-1`]: { count: S.count, kids: S.kids } };
+function roomKey() { return `${S.grade}-${S.cls}`; }
+function useRoom() {
+  const r = S.rooms[roomKey()] || (S.rooms[roomKey()] = { count: S.count || 30, kids: defaults().kids });
+  r.kids = Object.assign(defaults().kids, r.kids || {});
+  S.kids = r.kids; S.count = r.count;
+}
+useRoom();
 let saveTimer;
-function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => localStorage.setItem(KEY, JSON.stringify(S)), 200); }
+function save() {
+  S.rooms[roomKey()].count = S.count;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { const { kids, ...rest } = S; localStorage.setItem(KEY, JSON.stringify(rest)); }, 200);
+}
 
 let cur = { tab: 'ippan', num: 1, view: 'edit' };
 
@@ -512,7 +577,9 @@ function makeGaikoku(k) {
 function render() {
   const ts = tabsForGrade();
   if (!ts.find(t => t.id === cur.tab)) cur.tab = ts[0].id;
-  $('#info').textContent = `${S.grade}年 ・ ${S.term} ・ ${S.count}人`;
+  $('#r_grade').innerHTML = [1, 2, 3, 4, 5, 6].map(g => `<option value="${g}" ${g === S.grade ? 'selected' : ''}>${g}年</option>`).join('');
+  $('#r_cls').innerHTML = Array.from({ length: Math.max(S.classes, S.cls) }, (_, i) => i + 1).map(c => `<option value="${c}" ${c === S.cls ? 'selected' : ''}>${c}組</option>`).join('');
+  $('#info').textContent = `${S.term} ・ ${S.count}人`;
   $('#tabs').innerHTML = ts.map((t, i) => `<button data-tab="${t.id}" class="${t.id === cur.tab ? 'on' : ''}"><span class="no">${pad(i + 1)}</span>${t.name}</button>`).join('');
   $('#btnList').classList.toggle('on', cur.view === 'list');
   renderKids();
@@ -646,20 +713,76 @@ function renderList() {
     const n = len(t);
     rows += `<tr><td>${pad(i)}</td><td>${esc(t) || '<span class="hint">まだ</span>'}</td><td style="white-space:nowrap;${lim && n > lim ? 'color:var(--ng);font-weight:700' : 'color:var(--mute)'}">${t ? n + '字' : ''}</td></tr>`;
   }
-  $('#work').innerHTML = `<div class="inner"><div class="hero"><div class="bigno" style="font-size:72px">${done}<span style="vertical-align:baseline;margin-left:6px">/ ${S.count}</span></div><div><div class="eyebrow">Overview</div><h2>一覧 ／ ${T.name}</h2><p class="lead">「Excel用にコピー」で、番号と文章を2列にしてコピーします。Excelや校務のシステムに貼りつけてください。</p></div></div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn main" id="copyAll">Excel用にコピー（番号＋文章）</button><button class="btn" id="copyTexts">文章だけコピー</button><button class="btn" id="backEdit">← 入力にもどる</button></div>
+  $('#work').innerHTML = `<div class="inner"><div class="hero"><div class="bigno" style="font-size:72px">${done}<span style="vertical-align:baseline;margin-left:6px">/ ${S.count}</span></div><div><div class="eyebrow">Overview</div><h2>一覧 ／ ${T.name}</h2><p class="lead">「Excelに書き出す」で、${S.grade}年${S.cls}組のすべてのタブ（一般所見・道徳など）を1つのExcelファイルにします。ファイルが保存できないパソコンでは「Excel用にコピー」で貼りつけてください。</p></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn gold" id="xlsx">Excelに書き出す（全タブ）</button><button class="btn main" id="copyAll">Excel用にコピー（番号＋文章）</button><button class="btn" id="copyTexts">文章だけコピー</button><button class="btn" id="backEdit">← 入力にもどる</button></div>
   <div class="tblwrap"><table class="list"><tr><th>NO.</th><th>文章</th><th>文字数</th></tr>${rows}</table></div></div>`;
+}
+
+
+/* ===== Excel（.xlsx）に書き出す：ライブラリなしで作る（圧縮しない zip） ===== */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cent = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(h.buffer), name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    cent.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + data.length;
+  }
+  const size = cent.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cent, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xe = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+function sheetXml(rows) {
+  const col = i => String.fromCharCode(65 + i);
+  const body = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => typeof v === 'number'
+    ? `<c r="${col(ci)}${ri + 1}"${ri ? '' : ' s="1"'}><v>${v}</v></c>`
+    : `<c r="${col(ci)}${ri + 1}" t="inlineStr" s="${ri ? 2 : 1}"><is><t xml:space="preserve">${xe(v)}</t></is></c>`).join('')}</row>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="8" customWidth="1"/><col min="2" max="2" width="90" customWidth="1"/><col min="3" max="3" width="9" customWidth="1"/></cols><sheetData>${body}</sheetData></worksheet>`;
+}
+function exportXlsx() {
+  const ts = tabsForGrade();
+  const sheets = ts.map(t => {
+    const rows = [['番号', t.name, '文字数']];
+    for (let i = 1; i <= S.count; i++) { const x = (S.kids[t.id][i]?.text || '').replace(/\n/g, ''); rows.push([i, x, x ? len(x) : '']); }
+    return { name: t.name.slice(0, 31), xml: sheetXml(rows) };
+  });
+  const files = [
+    { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>` },
+    { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xe(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` },
+    { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: 'xl/styles.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="游ゴシック"/></font><font><b/><sz val="11"/><name val="游ゴシック"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4E9D3"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs></styleSheet>` },
+    ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: s.xml })),
+  ];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(zip(files));
+  a.download = `MIYUKI_${S.grade}年${S.cls}組_${S.term}.xlsx`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('Excelファイルを書き出しました');
 }
 
 /* ===== 設定 ===== */
 function renderSettings() {
   const ta = (id, v, ph, rows = 4) => `<textarea id="${id}" rows="${rows}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
   const H = (en, jp) => `<h3><em>${en}</em>${jp}</h3>`;
-  let h = `<div class="hero"><div><div class="eyebrow">Settings</div><h2>設定</h2><p class="lead">入れた内容はこのパソコンのブラウザの中だけに保存されます。名前は入れず、出席番号で管理します。</p></div></div>
-  ${H('Class', '学年・学期・人数')}
+  let h = `<div class="hero"><div><div class="eyebrow">Settings</div><h2>設定</h2><p class="lead">入れた内容はこの機械（パソコン・スマホ）のブラウザの中だけに保存されます。名前は入れず、出席番号で管理します。</p></div></div>
+  ${H('Class', '学年・組・学期・人数')}
   <div class="row">
     <div><label class="f">学年</label><select id="s_grade">${[1, 2, 3, 4, 5, 6].map(g => `<option value="${g}" ${g === S.grade ? 'selected' : ''}>${g}年</option>`).join('')}</select>
     <div class="hint" style="margin-top:6px">外国語活動は3・4年だけ、総合は3年から出ます。</div></div>
+    <div><label class="f">組</label><select id="s_cls">${Array.from({ length: Math.max(S.classes, S.cls) }, (_, i) => i + 1).map(c => `<option value="${c}" ${c === S.cls ? 'selected' : ''}>${c}組</option>`).join('')}</select>
+    <div class="hint" style="margin-top:6px">文章と人数は、学年・組ごとに分けて保存します。</div></div>
+    <div><label class="f">学年の組の数</label><input type="number" id="s_classes" min="1" max="10" value="${S.classes}"></div>
     <div><label class="f">学期</label><select id="s_term">${['前期', '後期', '1学期', '2学期', '3学期'].map(t => `<option ${t === S.term ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <div><label class="f">人数（出席番号の最後）</label><input type="number" id="s_count" min="1" max="45" value="${S.count}"></div>
   </div>
@@ -685,7 +808,7 @@ function renderSettings() {
     <label class="f">使わない言葉（「、」で区切る）</label><input type="text" data-ng="${t.id}" value="${esc(S.ng[t.id])}" placeholder="例：頑張った、すごい">
   </details>`).join('')}
   ${H('Data', 'データ')}
-  <button class="btn" id="s_clearKids">入力した文章をすべて消す</button>
+  <button class="btn" id="s_clearKids">${S.grade}年${S.cls}組の文章をすべて消す</button>
   <div style="margin-top:34px"><button class="btn main" id="s_close">設定を閉じる</button></div>`;
   $('#setWrap').innerHTML = h;
 }
@@ -704,13 +827,14 @@ document.addEventListener('click', e => {
     case 'copyOne': copy(kid(cur.tab, cur.num).text || ''); break;
     case 'nextKid': if (cur.num < S.count) { cur.num++; render(); window.scrollTo(0, 0); } break;
     case 'btnList': cur.view = cur.view === 'list' ? 'edit' : 'list'; document.body.classList.remove('set'); $('#btnSet').classList.remove('on'); render(); break;
+    case 'xlsx': exportXlsx(); break;
     case 'backEdit': cur.view = 'edit'; render(); break;
     case 'copyAll': { let s = ''; for (let i = 1; i <= S.count; i++) s += `${i}\t${(S.kids[cur.tab][i]?.text || '').replace(/\n/g, '')}\n`; copy(s); break; }
     case 'copyTexts': { let s = ''; for (let i = 1; i <= S.count; i++) s += `${(S.kids[cur.tab][i]?.text || '').replace(/\n/g, '')}\n`; copy(s); break; }
     case 'btnSet': { const on = document.body.classList.toggle('set'); t.classList.toggle('on', on); if (on) { renderSettings(); window.scrollTo(0, 0); } else render(); break; }
     case 's_close': document.body.classList.remove('set'); $('#btnSet').classList.remove('on'); render(); break;
     case 's_resetStages': if (confirm('総合の短文の型を、最新のお手本にもどします。自分で直した短文は消えます。よろしいですか？')) { S.sogo.stages = DEFAULT_SOGO_STAGES.map(s => ({ ...s })); save(); renderSettings(); toast('もどしました'); } break;
-    case 's_clearKids': if (confirm('入力した文章をすべて消します。もとにはもどせません。よろしいですか？')) { S.kids = defaults().kids; save(); toast('消しました'); } break;
+    case 's_clearKids': if (confirm(`${S.grade}年${S.cls}組の、入力した文章をすべて消します。もとにはもどせません。よろしいですか？`)) { S.rooms[roomKey()].kids = defaults().kids; useRoom(); save(); toast('消しました'); } break;
   }
 });
 document.addEventListener('input', e => {
@@ -730,7 +854,9 @@ document.addEventListener('input', e => {
   }
   // 設定画面
   if (el.closest('#settings')) {
-    if (el.id === 's_grade') { S.grade = Number(el.value); renderSettings(); }
+    if (el.id === 's_grade') { S.grade = Number(el.value); S.cls = Math.min(S.cls, S.classes); useRoom(); renderSettings(); render(); }
+    if (el.id === 's_cls') { S.cls = Number(el.value); useRoom(); renderSettings(); render(); }
+    if (el.id === 's_classes') { S.classes = Math.max(1, Math.min(10, Number(el.value) || 1)); }
     if (el.id === 's_term') S.term = el.value;
     if (el.id === 's_count') S.count = Math.max(1, Math.min(45, Number(el.value) || 1));
     if (el.dataset.limit) S.limits[el.dataset.limit] = Number(el.value) || 0;
@@ -746,7 +872,13 @@ document.addEventListener('input', e => {
     save();
   }
 });
-document.addEventListener('change', e => { if (e.target.matches('#work select, #settings select')) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+document.addEventListener('change', e => {
+  if (e.target.id === 'r_grade' || e.target.id === 'r_cls') {
+    if (e.target.id === 'r_grade') S.grade = Number(e.target.value); else S.cls = Number(e.target.value);
+    useRoom(); cur.num = 1; save();
+    if (document.body.classList.contains('set')) renderSettings();
+    render(); toast(`${S.grade}年${S.cls}組にしました`); return;
+  } if (e.target.matches('#work select, #settings select')) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 
 render();
 </script>
