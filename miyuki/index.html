@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>MIYUKI</title>
+<meta name="theme-color" content="#FBF6EE">
+<meta name="apple-mobile-web-app-title" content="MIYUKI">
+<link rel="icon" href="icon-round-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script>
+// MIYUKI の入口：アプリとして開いたとき（?open）は、そのまま claude.ai の MIYUKI へ進む
+const APP = 'https://claude.ai/artifact/XVWiCRchQAv99uAQ9U2Mpv';
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (new URLSearchParams(location.search).has('open')) location.replace(APP);
+else if (IOS) history.replaceState(null, '', '?open');   // iPhone・iPad はこのURLのままホーム画面に入る（ふつうのSafariで開く）
+else document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.webmanifest">');
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#FBF6EE;color:#2B2F38;font:16px/1.8 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;padding:32px 20px}
+main{width:100%;max-width:420px;text-align:center}
+img{width:128px;height:128px;border-radius:28px;box-shadow:0 14px 34px -12px #c45f4499}
+h1{font-size:26px;font-weight:500;letter-spacing:.08em;margin:18px 0 22px}
+.go{display:block;padding:14px;border-radius:999px;background:#2B2F38;color:#fff;text-decoration:none;font-weight:600}
+.go:focus-visible{outline:3px solid #E5765A;outline-offset:3px}
+section{margin-top:34px;text-align:left;border-top:1px solid #E7DDCF;padding-top:20px}
+h2{font-size:16px;margin:0 0 6px}
+ol{margin:0;padding-left:1.5em}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon-512.png" alt="">
+  <h1>miyuki</h1>
+  <a class="go" href="https://claude.ai/artifact/XVWiCRchQAv99uAQ9U2Mpv">MIYUKIを開く</a>
+  <section id="pc" hidden><h2>パソコンに入れる（Chrome）</h2><ol><li>右上の「︙」を押す</li><li>「キャスト、保存、共有」→「ページをアプリとしてインストール」</li><li>「インストール」を押す</li></ol></section>
+  <section id="ios" hidden><h2>iPhone・iPadに入れる（Safari）</h2><ol><li>共有ボタン（□に↑）を押す</li><li>「ホーム画面に追加」を押す</li><li>「Webアプリとして開く」が出たら、オフにする</li><li>「追加」を押す</li></ol></section>
+  <section id="android" hidden><h2>Androidに入れる（Chrome）</h2><ol><li>右上の「︙」を押す</li><li>「ホーム画面に追加」を押す</li><li>「インストール」を押す</li></ol></section>
+</main>
+<script>document.getElementById(IOS ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'pc').hidden = false;</script>
+</body>
+</html>
