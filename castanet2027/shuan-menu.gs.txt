@@ -696,22 +696,50 @@ function staleWeeks_(ss, sc, g, weeks) {
 }
 
 /** パネルのボタン：作った週（今週から先）の時間割を新しくする */
-function refreshWeeks(asa) {
+function refreshWeeks(asa, fill) {
   if (asa) setAsa(asa);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sc = school_(true), g = myGrade_();
   if (!sc) throw new Error('学校の設定とつながっていません');
   if (!g) throw new Error('先に①で学年を選んでください');
   var r = refreshCore_(ss, sc, g, PropertiesService.getDocumentProperties().getProperty('bunkatsu') !== '0');
+  if (fill) { SpreadsheetApp.flush(); fillAsa_(ss, r); }
   SpreadsheetApp.flush();
   return r;
+}
+
+/** 担任が休みにした日か（1校時がグレー、または1〜6校時がすべて空）。朝学の行は原本でもともとグレーなので、色は1校時で見る */
+function isOffDay_(sh, vals, cl, col) {
+  if (cl.rows['1'] && isGray_(sh.getRange(cl.rows['1'], col).getBackground())) return true;
+  return !SLOTS.some(function (x) { return x !== '朝' && cl.rows[x] && norm_(at_(vals, col, cl.rows[x])); });
+}
+
+/** 「作ってある週にも入れる」：今週から先の週の、空の朝学に選んだ教科を入れる（ひな形とくらべず、空なら入れる） */
+function fillAsa_(ss, out) {
+  var asa = getAsa_(), today = todayIso_(ss), thisMon = mondayOf_(today);
+  var weeks = existingWeeks_().filter(function (w) { return w.monday >= thisMon; });
+  if (!weeks.length) out.notes.push('今週から先の週のタブがありません（終わった週には入れません）');
+  weeks.forEach(function (w) {
+    var sh = ss.getSheetByName(w.name), vals = displayValues_(sh), shape = shapeOf_(vals), n = 0;
+    Object.keys(shape.classes).forEach(function (c) {
+      var cl = shape.classes[c], r = cl.rows['朝'];
+      if (!r) return;
+      DAYS.forEach(function (day, i) {
+        var col = cl.dayCols[day];
+        if (!asa[day] || addDays_(w.monday, i) < today || norm_(at_(vals, col, r)) || holidayName_(addDays_(w.monday, i)) || isOffDay_(sh, vals, cl, col)) return;
+        sh.getRange(r, col).setValue(asa[day]); n++;
+      });
+    });
+    out.changed += n;
+    if (n && out.weeks.indexOf(w.name) < 0) out.weeks.push(w.name);
+  });
 }
 
 /** 本体。{ changed: 書きかえたマスの数, kept: 手で直してあったのでそのままにしたマスの数, weeks: [週の名前], notes } */
 function refreshCore_(ss, sc, g, bunkatsu) {
   var out = { changed: 0, kept: 0, weeks: [], notes: [] };
   if (!g) return out;
-  var ps = gradePeriods_(sc, g), thisMon = mondayOf_(todayIso_(ss)), weeks = existingWeeks_();
+  var ps = gradePeriods_(sc, g), today = todayIso_(ss), thisMon = mondayOf_(today), weeks = existingWeeks_();
   ps.forEach(function (p) {
     ['A', 'B'].forEach(function (ab) {
       var tplName = ab + '週（' + p.name + '）', tpl = templateTab_(ss, tplName);
@@ -729,6 +757,7 @@ function refreshCore_(ss, sc, g, bunkatsu) {
           if (!want[c] || !oldG[c]) return;
           var slotRows = {}; SLOTS.forEach(function (sl) { if (cl.rows[sl]) slotRows[cl.rows[sl]] = 1; });
           DAYS.forEach(function (day, i) {
+            if (addDays_(w.monday, i) < today) return;   // 今週でも、終わった日は変えない（時数のカウントが変わらないように。12/8）
             if (holidayName_(addDays_(w.monday, i))) return;   // 祝日（グレー）はさわらない
             var col = cl.dayCols[day];
             SLOTS.forEach(function (sl) {
@@ -737,8 +766,7 @@ function refreshCore_(ss, sc, g, bunkatsu) {
               var o = oldG[c][day][sl], nw = want[c][day][sl], cur = norm_(at_(vals, col, r));
               if (o === nw) return;
               if (cur !== o) { if (cur !== nw) out.kept++; return; }   // 担任が手で直したマス
-              // 朝学：担任が休みにした日（グレー・1〜6校時がすべて空）には入れない
-              if (sl === '朝' && nw && (isGray_(sh.getRange(r, col).getBackground()) || !SLOTS.some(function (x) { return x !== '朝' && cl.rows[x] && norm_(at_(vals, col, cl.rows[x])); }))) return;
+              if (sl === '朝' && nw && isOffDay_(sh, vals, cl, col)) return;
               sh.getRange(r, col).setValue(nw);
               out.changed++;
               // 算数の「分割」（すぐ下のマス）
@@ -1166,7 +1194,7 @@ var SIDEBAR_HTML = '<!doctype html><html><head><base target="_top"><meta charset
   '<p>この時間割：<select id="ttname"><option>前期</option><option>プール</option><option>運動会</option><option>後期</option></select></p><p class="help">選んだ名前で、ふだんの時間割のタブ（「A週（前期）」など）を作ります。連絡帳が「水曜通り」のように書くときに使います。</p>' +
   '<div id="classes"></div></div>' +
   '<h3>② この時間割を使う期間</h3><input type="date" id="from"> から<br><input type="date" id="to"> まで' +
-  '<h3>③ 朝学の教科</h3><div id="asa"></div><p class="help">曜日ごとに選ぶと、週のタブを作るときに全部の組の朝学に入ります（この週案に覚えます）。</p><div id="asago" style="display:none"><button id="asabtn">作ってある週にも入れる</button><p class="help">今週から先の週に入ります。手で書いた朝学はそのままです。</p></div>' +
+  '<h3>③ 朝学の教科</h3><div id="asa"></div><p class="help">曜日ごとに選ぶと、週のタブを作るときに全部の組の朝学に入ります（この週案に覚えます）。</p><div id="asago" style="display:none"><button id="asabtn">作ってある週にも入れる</button><p class="help">今日から先の日だけに入ります（終わった日・終わった週は変わりません）。手で書いた朝学はそのままです。</p></div>' +
   '<h3>④ 算数の分割</h3><label><input type="checkbox" id="bunkatsu"> 算数の下のマスを黄色にして「分割」と入れる</label><p class="help">分割しない学年は、チェックを外します（この週案に覚えます）。</p>' +
   '<div id="weeks"></div><div id="msg"></div>' +
   '<script>' +
@@ -1189,15 +1217,15 @@ var SIDEBAR_HTML = '<!doctype html><html><head><base target="_top"><meta charset
   'function asaView(s){$("asa").innerHTML="<table><tr>"+DAYS.map(function(d){return"<th>"+d+"</th>"}).join("")+"</tr><tr>"+DAYS.map(function(d){return"<td><select id=\\"asa"+d+"\\" style=\\"width:46px;font-size:12px\\"><option value=\\"\\">なし</option>"+s.asaWords.map(function(w){return"<option"+(s.asa[d]===w?" selected":"")+">"+w+"</option>"}).join("")+"</select></td>"}).join("")+"</tr></table>";' +
   ' var tm;DAYS.forEach(function(d){$("asa"+d).onchange=function(){clearTimeout(tm);tm=setTimeout(function(){google.script.run.setAsa(asa())},500)}});' +
   ' $("asago").style.display=s.school&&!s.school.error&&s.weeks.length?"":"none";' +
-  ' $("asabtn").onclick=function(){if(busy)return;var b=$("asabtn");b.disabled=true;b.textContent="入れています…";$("msg").innerHTML="";refresh(function(){b.disabled=false;b.textContent="作ってある週にも入れる"})}}' +
-  'function refresh(end){run("refreshWeeks",[asa()],function(r){$("msg").innerHTML="<p><b>"+(r.changed?"直しました："+esc(r.weeks.join("、"))+"（"+r.changed+"マス）":"直すマスはありませんでした")+"</b></p>"+r.notes.map(function(x){return"<p class=help>"+esc(x)+"</p>"}).join("");run("getState",[],function(s2){schoolView(s2.school);weeks()})},end)}' +
+  ' $("asabtn").onclick=function(){if(busy)return;var b=$("asabtn");b.disabled=true;b.textContent="入れています…";$("msg").innerHTML="";refresh(function(){b.disabled=false;b.textContent="作ってある週にも入れる"},true)}}' +
+  'function refresh(end,fill){run("refreshWeeks",[asa(),!!fill],function(r){$("msg").innerHTML="<p><b>"+(r.changed?"直しました："+esc(r.weeks.join("、"))+"（"+r.changed+"マス）":"直すマスはありませんでした")+"</b></p>"+r.notes.map(function(x){return"<p class=help>"+esc(x)+"</p>"}).join("");run("getState",[],function(s2){schoolView(s2.school);weeks()})},end)}' +
   'function md(i){return i?Number(i.slice(5,7))+"/"+Number(i.slice(8,10)):""}' +
   'function schoolView(sc){if(!sc)return false;if(sc.error){$("schoolbox").innerHTML="<p class=ng>"+esc(sc.error)+"</p>";return false}' +
   ' $("h1").textContent="① 時間割（学校の設定から）";$("manual").style.display="none";' +
   ' $("schoolbox").innerHTML="<p class=help>"+esc(sc.name||"学校の設定")+"の時間割を、週ごとにその期間のもので入れます。</p><p>学年：<select id=grade><option value=\\"\\">選ぶ</option>"+[1,2,3,4,5,6].map(function(g){return"<option"+(g===sc.grade?" selected":"")+">"+g+"</option>"}).join("")+"</select> 年</p>"+' +
   '  (sc.grade?(sc.periods.length?"<table><tr><th>時間割</th><th>期間</th><th>組</th></tr>"+sc.periods.map(function(p){return"<tr><td>"+esc(p.name)+"</td><td>"+md(p.from)+"〜"+md(p.to)+"</td><td>"+esc(p.classes.join("・"))+"</td></tr>"}).join("")+"</table>":"<p class=ng>学校の設定に"+sc.grade+"年の時間割がまだありません</p>"):"<p class=ng>はじめに学年を選んでください（1回だけ）</p>")+' +
   '  (sc.holidays.length?"<p class=help>休み："+sc.holidays.map(function(h){return esc(h.name)+" "+md(h.from)+"〜"+md(h.to)}).join("、")+"（作りません）</p>":"")+' +
-  '  (sc.stale&&sc.stale.length?"<div style=\\"border:1px solid #e0a000;background:#fff8e0;padding:6px 8px;margin:8px 0\\"><p><b>教務が時間割を変えました</b>（"+sc.stale.map(function(x){return esc(x.name)}).join("・")+"）</p><p class=help>もう作ってある週（今週から先："+sc.stale.reduce(function(a,x){return a+x.weeks},0)+"週）の教科を、新しい時間割に直せます。手で直したマスと、過ぎた週はそのままです。</p><button class=primary id=refresh>作った週の時間割を新しくする</button></div>":"");' +
+  '  (sc.stale&&sc.stale.length?"<div style=\\"border:1px solid #e0a000;background:#fff8e0;padding:6px 8px;margin:8px 0\\"><p><b>教務が時間割を変えました</b>（"+sc.stale.map(function(x){return esc(x.name)}).join("・")+"）</p><p class=help>もう作ってある週（今週から先："+sc.stale.reduce(function(a,x){return a+x.weeks},0)+"週）の教科を、新しい時間割に直せます。手で直したマスと、終わった日はそのままです。</p><button class=primary id=refresh>作った週の時間割を新しくする</button></div>":"");' +
   ' $("grade").onchange=function(){run("setGrade",[$("grade").value],function(){run("getState",[],function(s2){schoolView(s2.school);weeks()})})};' +
   ' if($("refresh"))$("refresh").onclick=function(){if(busy)return;var b=$("refresh");b.disabled=true;b.textContent="直しています…";$("msg").innerHTML="";refresh(function(){b.disabled=false;b.textContent="作った週の時間割を新しくする"})};' +
   ' return true}' +
