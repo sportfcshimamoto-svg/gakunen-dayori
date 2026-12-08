@@ -17,8 +17,8 @@ var SHORT = { 国: '国語', 社: '社会', 算: '算数', 理: '理科', 生: '
 
 // ---------- メニュー・画面 ----------
 function onOpen() {
-  var m = SpreadsheetApp.getUi().createMenu('週案').addItem('週のタブを作る', 'showSidebar');
-  // 学校の設定につながっていれば（原本でつないだもののコピー）、担任には「週のタブを作る」だけを見せる
+  var m = SpreadsheetApp.getUi().createMenu('週案').addItem('週のタブを作る', 'showSidebar').addItem('時数のページに移す', 'showJisuCopy');
+  // 学校の設定につながっていれば（原本でつないだもののコピー）、担任には「週のタブを作る」「時数のページに移す」だけを見せる
   var linked = false;
   try { linked = !!schoolId_(); } catch (e) { linked = false; }
   if (!linked) m.addSeparator().addItem('学校の設定をつなぐ（教務・原本で1回）', 'menuConnectSchool').addItem('はじめの設定を貼る（学校の設定がないとき）', 'menuSettei');
@@ -372,6 +372,30 @@ function addExtraRows_(sh) {
     added = true;
   });
   return added;
+}
+
+// ---------- 時数のページに移す：共有が学校の中だけの週案でも使えるように、中身をコピーして貼る ----------
+/** メニュー：週ごとの教科を1つの文字にして、コピーの画面を出す */
+function showJisuCopy() {
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(JISU_HTML).setWidth(440).setHeight(260), '時数のページに移す');
+}
+
+/** 週案の週のタブから、教科のマス（朝学・1〜6校時）だけを読む。メモ・宿題・連絡は入れない */
+function jisuCode() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var weeks = existingWeeks_().filter(function (w) { return w.monday; }).map(function (w) {
+    var vals = displayValues_(ss.getSheetByName(w.name), 60);
+    var shape = shapeOf_(vals), classes = {};
+    Object.keys(shape.classes).forEach(function (c) {
+      var cl = shape.classes[c];
+      // 月〜金 × 朝・1〜6 の順に35こ
+      classes[c] = [].concat.apply([], DAYS.map(function (d) {
+        return SLOTS.map(function (s) { return cl.rows[s] ? norm_(at_(vals, cl.dayCols[d], cl.rows[s])) : ''; });
+      }));
+    });
+    return { name: w.name, monday: w.monday, ab: w.ab || '', classes: classes };
+  });
+  return { n: weeks.length, text: 'カスタネット時数:' + JSON.stringify({ v: 1, weeks: weeks }) };
 }
 
 function showSidebar() {
@@ -1053,6 +1077,19 @@ function addDays_(s, n) { return iso_(new Date(dateOf_(s).getTime() + n * 864000
 function mondayOf_(s) { return addDays_(s, -((dateOf_(s).getUTCDay() + 6) % 7)); }
 function schoolYear_() { var d = new Date(); return d.getMonth() + 1 >= 4 ? d.getFullYear() : d.getFullYear() - 1; }
 function schoolYearOf_(iso) { if (!iso) return 0; var d = dateOf_(iso); return d.getUTCMonth() + 1 >= 4 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; }
+
+// ---------- 画面（時数のページに移す） ----------
+var JISU_HTML = '<!doctype html><html><head><meta charset="utf-8"><style>' +
+  'body{font-family:sans-serif;font-size:14px;margin:8px;color:#222}textarea{width:100%;height:44px;font-size:11px;box-sizing:border-box}' +
+  'button{background:#1a73e8;color:#fff;border:0;border-radius:4px;padding:10px 18px;font-size:15px}button:disabled{background:#aaa}.ng{color:#c00}' +
+  '</style></head><body><p id="msg">週案を読んでいます…（少し時間がかかります）</p><p><button id="b" disabled>コピー</button></p><textarea id="t" readonly></textarea>' +
+  '<script>var m=document.getElementById("msg"),b=document.getElementById("b"),t=document.getElementById("t");' +
+  'b.onclick=function(){t.focus();t.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}' +
+  'm.textContent=ok?"コピーしました。カスタネットの「授業時数算出シート自動入力」の1の欄に、Ctrl + V で貼ってください。":"このまま Ctrl + C を押してコピーしてください。"};' +
+  'google.script.run.withSuccessHandler(function(r){if(!r.n){m.className="ng";m.textContent="週のタブがまだありません。先に「週のタブを作る」で作ってください。";return}' +
+  't.value=r.text;b.disabled=false;m.textContent=r.n+"週分を読みました。「コピー」を押してください。"})' +
+  '.withFailureHandler(function(e){m.className="ng";m.textContent="読めませんでした："+(e.message||e)}).jisuCode();' +
+  '</script></body></html>';
 
 // ---------- 画面（横に出るパネル） ----------
 var SIDEBAR_HTML = '<!doctype html><html><head><base target="_top"><meta charset="utf-8"><style>' +

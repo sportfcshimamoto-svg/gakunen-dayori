@@ -12,7 +12,7 @@ saved.custom ||= {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* 覚えられなくても使える */ } };
 
 const st = {
-  shuanBook: null, shuanAt: '', weeks: [], skipped: [],
+  shuanBook: null, pasted: null, shuanAt: '', weeks: [], skipped: [],
   jisuBook: null, jisuName: '', cands: [], target: '', className: '',
   picked: new Set(), loading: false,
   copyT: null, copied: false,   // コピーで入れるときの「時数表の形」（ファイルを読まずに、ふつうの授業時数算出シートの形を使う）
@@ -43,22 +43,59 @@ const md = (isoDate) => { const [, m, d] = isoDate.split('-').map(Number); retur
 
 // ---------- 読み込み ----------
 const sheetIdOf = (url) => { const m = /\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/.exec(String(url || '')); return m ? m[1] : null; };
+const nowText = () => new Date().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+// 週案のメニュー「時数のページに移す」でコピーした文字を読む（共有が学校の中だけの週案でも使える。12/8）
+function parsePaste(text) {
+  const m = /カスタネット時数:\s*(\{[\s\S]*\})/.exec(text);
+  if (!m) return null;
+  let x;
+  // スプレッドシートのマスを通すと " が "" になることがあるので、読めなければもどして読む
+  try { x = JSON.parse(m[1]); } catch { try { x = JSON.parse(m[1].replace(/""/g, '"')); } catch { return null; } }
+  if (!Array.isArray(x.weeks)) return null;
+  const weeks = [];
+  for (const w of x.weeks) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(w?.monday) || !w.classes) continue;
+    const classes = {};
+    for (const [c, list] of Object.entries(w.classes)) {
+      if (!/^\d+組$/.test(c) || !Array.isArray(list)) continue;
+      classes[c] = Object.fromEntries(DAYS.map((d, i) => [d, Object.fromEntries(SLOTS.map((s, k) => [s, String(list[i * SLOTS.length + k] ?? '')]))]));
+    }
+    if (Object.keys(classes).length) weeks.push({ name: String(w.name), monday: w.monday, ab: /^[AB]$/.test(w.ab) ? w.ab : null, classes });
+  }
+  return weeks.length ? weeks.sort((a, b) => a.monday.localeCompare(b.monday)) : null;
+}
+function loadPaste(text) {
+  const weeks = parsePaste(text);
+  if (!weeks) { toast('週案の中身ではないようです。週案のメニュー「週案」→「時数のページに移す」→「コピー」を押してから、貼ってください', 8000); return; }
+  loadNo++;   // リンクの読み込みが途中なら、そちらは使わない
+  st.pasted = weeks; st.shuanBook = null; st.loading = false; st.copied = false; st.shuanAt = nowText();
+  saved.paste = true; save();   // 次に開いたとき、前のリンクの週案を自動で読まない
+  reparse(); render();
+  toast(`週案を読み込みました（${weeks.length}週分）`);
+}
+
+let loadNo = 0;
 async function loadShuan(url) {
   const id = sheetIdOf(url);
   if (!id) { toast('Googleスプレッドシートのリンクではないようです。共有のリンク（https://docs.google.com/spreadsheets/d/…）を貼ってください'); return; }
+  const no = ++loadNo;
   st.loading = true; render(); toast('週案を読み込んでいます…');
   try {
     const r = await fetch(`https://docs.google.com/spreadsheets/d/${id}/export?format=xlsx`, { cache: 'no-store' });
     if (!r.ok) throw new Error(String(r.status));
     const bytes = new Uint8Array(await r.arrayBuffer());
     if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('not xlsx');
-    st.shuanBook = await openBook(bytes);
-    st.shuanAt = new Date().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    saved.sheetUrl = String(url).trim(); save();
+    const book = await openBook(bytes);
+    if (no !== loadNo) return;
+    st.shuanBook = book; st.pasted = null; st.copied = false;
+    st.shuanAt = nowText();
+    saved.sheetUrl = String(url).trim(); saved.paste = false; save();
     reparse();
     toast(`週案を読み込みました（${st.weeks.length}週分）`);
   } catch {
-    toast('週案を読み込めませんでした。共有の設定が「リンクを知っている全員」になっているか、インターネットにつながっているかを確かめてください', 8000);
+    if (no !== loadNo) return;
+    toast('リンクからは読み込めませんでした。週案のメニュー「週案」→「時数のページに移す」でコピーして、1の欄に貼ってください', 10000);
   }
   st.loading = false; render();
 }
@@ -86,8 +123,8 @@ async function loadJisu(file) {
 }
 
 function reparse() {
-  if (!st.shuanBook) return;
-  const r = readShuan(st.shuanBook, schoolYear());
+  if (!st.shuanBook && !st.pasted) return;
+  const r = st.pasted ? { weeks: st.pasted, skipped: [] } : readShuan(st.shuanBook, schoolYear());
   st.weeks = r.weeks; st.skipped = r.skipped;
   st.copyT = makeCopyTarget();
   const classes = [...new Set(st.weeks.flatMap((w) => Object.keys(w.classes)))];
@@ -175,7 +212,7 @@ async function copyAll() {
 // ---------- 画面 ----------
 function render() {
   const t = targetOf();
-  const ready1 = !!st.shuanBook, ready2 = !!t;
+  const ready1 = !!(st.shuanBook || st.pasted), ready2 = !!t;
   const classes = [...new Set(st.weeks.flatMap((w) => Object.keys(w.classes)))];
   const ps = ready1 && ready2 ? plans() : [];
   const unknown = ps.reduce((n, p) => n + p.cells.filter((c) => c.status === 'unknown').length, 0);
@@ -184,11 +221,16 @@ function render() {
   $('#main').innerHTML = `
   <section class="step">
     <h2><span class="num">1</span>週案を読み込む</h2>
+    <p>週案を開き、上のメニュー「<b>週案</b>」→「<b>時数のページに移す</b>」→「<b>コピー</b>」を押します。下の欄をクリックして、<b>Ctrl + V</b> で貼ります。</p>
+    <textarea id="paste" style="min-height:4em" placeholder="ここをクリックして Ctrl + V で貼る" aria-label="週案の中身を貼る欄"></textarea>
+    <p class="help">週案の共有は、学校の中だけ（「高槻市教育委員会」など）のままで大丈夫です。週案を直したら、もう一度コピーして貼ります。</p>
+    <details><summary class="help">リンクで読み込む（共有が「リンクを知っている全員」の週案だけ）</summary>
     <div class="row">
       <input id="url" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" value="${esc(saved.sheetUrl || '')}">
       <button id="load" class="primary" ${st.loading ? 'disabled' : ''}>読み込む</button>
     </div>
     <p class="help">週案のGoogleスプレッドシートのリンクを貼ります。共有は「リンクを知っている全員（閲覧者）」にしておきます。リンクはこのパソコンに覚えておきます。</p>
+    </details>
     ${ready1 ? `<p class="ok">✓ ${st.weeks.length}週分を読み込みました（${esc(st.shuanAt)}）</p>
       ${st.skipped.length ? `<details><summary>読まなかったタブ（${st.skipped.length}こ）</summary><ul>${st.skipped.map((s) => `<li>${esc(s.name)}：${esc(s.reason)}</li>`).join('')}</ul></details>` : ''}` : ''}
   </section>
@@ -268,6 +310,7 @@ function copyHtml(ps) {
 function bind() {
   document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => { saved.mode = r.value; save(); st.copied = false; reparse(); render(); }));
   document.querySelectorAll('button[data-copyall]').forEach((b) => b.addEventListener('click', copyAll));
+  $('#paste')?.addEventListener('input', (e) => { const v = e.target.value; e.target.value = ''; if (v.trim()) loadPaste(v); });
   $('#load')?.addEventListener('click', () => loadShuan($('#url').value));
   $('#url')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadShuan($('#url').value); });
   $('#file')?.addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadJisu(f); });
@@ -289,4 +332,4 @@ function bind() {
 
 render();
 // 前に読み込んだ週案があれば、ページを開いたときに自動で読み込む（ボタンを押さなくてよい）
-if (saved.sheetUrl) loadShuan(saved.sheetUrl);
+if (saved.sheetUrl && !saved.paste) loadShuan(saved.sheetUrl);
