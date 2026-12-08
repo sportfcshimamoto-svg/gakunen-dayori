@@ -122,13 +122,16 @@ async function loadJisu(file) {
   render();
 }
 
+// 「はじめの設定」で選んだ組（はじめに選んでおく組）
+const myClass = () => { try { return `${parseInt(JSON.parse(localStorage.getItem('castanet:settei')).myClass, 10)}組`; } catch { return ''; } };
+
 function reparse() {
   if (!st.shuanBook && !st.pasted) return;
   const r = st.pasted ? { weeks: st.pasted, skipped: [] } : readShuan(st.shuanBook, schoolYear());
   st.weeks = r.weeks; st.skipped = r.skipped;
   st.copyT = makeCopyTarget();
   const classes = [...new Set(st.weeks.flatMap((w) => Object.keys(w.classes)))];
-  if (!classes.includes(st.className)) st.className = classes.includes(saved.className) ? saved.className : classes[0] || '';
+  if (!classes.includes(st.className)) st.className = classes.includes(saved.className) ? saved.className : classes.includes(myClass()) ? myClass() : classes[0] || '';
   // はじめは、時数表に週があるものをすべて選んでおく
   const t = targetOf();
   st.picked = new Set(st.weeks.filter((w) => !t || t.info.weeks.has(w.monday)).map((w) => w.monday));
@@ -212,15 +215,21 @@ async function copyAll(cls) {
 }
 
 // ---------- 画面 ----------
+// 組を選ぶところ。2（週の上）と4（コピーのボタンの上）に出す。どちらで選んでも同じ（12/8）
+const classRadios = (classes, name) => `<div class="row" style="font-size:1.15em;font-weight:700">組：${classes.map((c) => `<label><input type="radio" name="${name}" data-cls value="${esc(c)}" ${c === st.className ? 'checked' : ''}> ${esc(c)}</label>`).join(' ')}</div>`;
+// 週の一覧と確かめる表は長いので、枠の中で動かす（下のコピーのボタンがすぐ見えるように）
+const box = (id, h, html) => `<div id="${id}" data-box tabindex="0" style="max-height:${h};overflow:auto;border:1px solid #ddd5c4;border-radius:8px;padding:8px">${html}</div>`;
+
 function render() {
   const t = targetOf();
   const ready1 = !!(st.shuanBook || st.pasted), ready2 = !!t;
   const classes = classNames();
-  const radios = `<div class="row">${mode() === 'copy' ? '見る組' : '組'}：${classes.map((c) => `<label><input type="radio" name="cls" value="${esc(c)}" ${c === st.className ? 'checked' : ''}> ${esc(c)}</label>`).join(' ')}</div>`;
+  const radios = classRadios(classes, 'cls');
   const ps = ready1 && ready2 ? plans() : [];
   const unknown = ps.reduce((n, p) => n + p.cells.filter((c) => c.status === 'unknown').length, 0);
   const total = ps.reduce((n, p) => n + p.cells.length, 0);
 
+  const tops = [...document.querySelectorAll('[data-box]')].map((b) => [b.id, b.scrollTop]);
   $('#main').innerHTML = `
   <section class="step">
     <h2><span class="num">1</span>週案を読み込む</h2>
@@ -239,14 +248,14 @@ function render() {
   </section>
 
   <section class="step ${ready1 && ready2 ? '' : 'off'}">
-    <h2><span class="num">2</span>${mode() === 'copy' ? '週を選ぶ' : '組と週を選ぶ'}</h2>
+    <h2><span class="num">2</span>組と週を選ぶ</h2>
     ${ready1 && ready2 ? `
-    ${mode() === 'copy' ? '' : radios}
+    ${radios}
     <div class="row" style="margin:8px 0"><button id="all">すべて選ぶ</button><button id="none">すべて外す</button></div>
-    ${mode() === 'copy' ? `<table class="weeks"><tr><th></th><th>週案のタブ</th><th>週</th><th>A/B</th></tr>
+    ${mode() === 'copy' ? box('weekbox', '300px', `<table class="weeks"><tr><th></th><th>週案のタブ</th><th>週</th><th>A/B</th></tr>
     ${st.weeks.map((w) => `<tr><td><input type="checkbox" data-week="${w.monday}" ${st.picked.has(w.monday) ? 'checked' : ''}></td>
         <td>${esc(w.name)}</td><td>${md(w.monday)}〜</td><td>${w.ab ? w.ab + '週' : '―'}</td></tr>`).join('')}
-    </table>` : `
+    </table>`) : `
     <table class="weeks"><tr><th></th><th>週案のタブ</th><th>週</th><th>A/B</th><th>時数表</th><th>いまの時数表</th></tr>
     ${st.weeks.map((w) => {
       const hit = t.info.weeks.get(w.monday);
@@ -260,18 +269,18 @@ function render() {
   </section>
 
   <section class="step ${ps.length ? '' : 'off'}" id="check">
-    <h2><span class="num">3</span>入る文字を確かめる</h2>
-    ${ready1 && ready2 && mode() === 'copy' && classes.length > 1 ? radios : ''}
+    <h2><span class="num">3</span>入る文字を確かめる${ps.length ? `（${esc(st.className)}）` : ''}</h2>
     ${ps.length ? `
     <p class="help">大きい字が時数表に入る文字、小さい字が週案に書いてあることばです。「→」があるときは変更後（右側）を使います。</p>
     <p class="legend">${mode() === 'file' ? '<span style="background:var(--new)">いまの時数表と変わる</span>' : ''}<span style="background:var(--warn)">A週/B週で決めた（念のため確認）</span><span style="background:var(--bad)">教科が分からない（選んでください）</span></p>
-    ${ps.map(gridHtml).join('')}` : '<p class="help">2で週を選ぶと、ここに出ます。</p>'}
+    ${box('gridbox', '60vh', ps.map(gridHtml).join(''))}` : '<p class="help">2で週を選ぶと、ここに出ます。</p>'}
   </section>
   ${ready1 && ready2 && mode() === 'copy' ? copyHtml(classes) : ''}
   ${ps.length && mode() === 'file' ? `<div class="final">
     <button id="apply" class="primary" ${unknown ? 'disabled' : ''}>Excelに反映して保存</button>
     <span>${ps.length}週・${total}マス。${unknown ? `<span class="ng">赤いマスがあと${unknown}こあります</span>` : '新しいファイルとして保存します（元のファイルは変えません）。'}</span>
   </div>` : ''}`;
+  for (const [id, y] of tops) { const b = document.getElementById(id); if (b) b.scrollTop = y; }
   bind();
 }
 
@@ -291,25 +300,26 @@ function gridHtml(p) {
 }
 
 function copyHtml(classes) {
-  const list = classes.map((c) => ({ c, ps: plans(c) })).filter((x) => x.ps.length);
-  if (!list.length) return '';
-  const rows = list.map(({ c, ps }) => {
+  if (!st.picked.size) return '';
+  const list = [{ c: st.className, ps: plans() }].filter((x) => x.ps.length);
+  const rows = !list.length ? `<p class="ng">選んだ週の週案に、${esc(st.className)}の表がありません。</p>` : list.map(({ c, ps }) => {
     const unknown = ps.reduce((n, p) => n + p.cells.filter((x) => x.status === 'unknown').length, 0);
     const { lines, blanks, first, last } = copyBlock(ps);
     const spans = blankSpans(blanks);
     return `<div class="row" style="margin-top:12px">${unknown
-      ? `<b>${esc(c)}</b> <span class="ng">赤いマスがあと${unknown}こ</span> <button data-look="${esc(c)}">${esc(c)}の表を見て、教科を選ぶ</button>`
+      ? `<b>${esc(c)}</b> <span class="ng">赤いマスがあと${unknown}こ</span> <button data-look>3の表で教科を選ぶ</button>`
       : `<button class="primary big" data-copyall="${esc(c)}">${esc(c)}をコピー</button> ${st.copied.has(c) ? `<span class="ok">✓ コピーしました → ${esc(c)}の時数表に貼る</span>` : `<span>→ ${esc(c)}の時数表に貼る</span>`}`}</div>
     <p class="help"><b>${md(first)}の週の行</b>に貼ります。${lines.length}行（${md(last)}の週まで）が1回で入ります。${spans.length ? `週案にない週（${spans.map(esc).join('・')}）は、空のまま貼ります。夏休み・冬休みの行はもともと空なので、そのままで大丈夫です。` : ''}</p>`;
   }).join('');
   return `<section class="step">
-    <h2><span class="num">4</span>組ごとにコピーして、その組の時数表に貼る</h2>
+    <h2><span class="num">4</span>組を選んでコピーし、その組の時数表に貼る</h2>
     <ol class="help copyhow">
       <li>貼る組の授業時数算出シート（Excel）を開き、書きこむタブ（「実施計画」）を出しておきます。</li>
-      <li>下の、その組の「コピー」を押します。</li>
+      <li>下で組を選んで、「コピー」を押します。</li>
       <li>Excelで、ボタンの下に書いてある週の行（左の小さなカレンダーの日付で見つけます）の、<b>月曜日の「モジュール」のマス</b>（ふつうはL列）をクリックして、<b>Ctrl + V</b> で貼ります。</li>
-      ${list.length > 1 ? '<li>ほかの組も入れるときは、次の組の「コピー」を押して、その組のExcelに貼ります。</li>' : ''}
+      ${classes.length > 1 ? '<li>ほかの組も入れるときは、組を選びなおして「コピー」を押し、その組のExcelに貼ります。</li>' : ''}
     </ol>
+    ${classRadios(classes, 'cls4')}
     ${rows}
     <p class="help">貼ったあと、Excelで月曜日の朝学や1校時の文字が、上の表（その組）と同じになっているか見てください。まちがえたときは、Excelで Ctrl + Z を押すと元にもどります。</p>
   </section>`;
@@ -318,13 +328,13 @@ function copyHtml(classes) {
 function bind() {
   document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => { saved.mode = r.value; save(); st.copied = new Set(); reparse(); render(); }));
   document.querySelectorAll('button[data-copyall]').forEach((b) => b.addEventListener('click', () => copyAll(b.dataset.copyall)));
-  document.querySelectorAll('button[data-look]').forEach((b) => b.addEventListener('click', () => { st.className = b.dataset.look; render(); $('#check').scrollIntoView(); }));
+  document.querySelectorAll('button[data-look]').forEach((b) => b.addEventListener('click', () => { $('#check').scrollIntoView(); $('#gridbox td.unknown')?.scrollIntoView({ block: 'center' }); }));
   $('#paste')?.addEventListener('input', (e) => { const v = e.target.value; e.target.value = ''; if (v.trim()) loadPaste(v); });
   $('#load')?.addEventListener('click', () => loadShuan($('#url').value));
   $('#url')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadShuan($('#url').value); });
   $('#file')?.addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadJisu(f); });
   $('#target')?.addEventListener('change', (e) => { st.target = e.target.value; saved.target = st.target; save(); reparse(); render(); });
-  document.querySelectorAll('input[name=cls]').forEach((r) => r.addEventListener('change', () => { st.className = r.value; saved.className = r.value; save(); render(); }));
+  document.querySelectorAll('input[data-cls]').forEach((r) => r.addEventListener('change', () => { st.className = r.value; saved.className = r.value; save(); const { name } = r; render(); $(`input[name=${name}]:checked`)?.focus({ preventScroll: true }); }));
   $('#all')?.addEventListener('click', () => { const t = targetOf(); st.picked = new Set(st.weeks.filter((w) => t.info.weeks.has(w.monday)).map((w) => w.monday)); st.copied = new Set(); render(); });
   $('#none')?.addEventListener('click', () => { st.picked = new Set(); st.copied = new Set(); render(); });
   document.querySelectorAll('input[data-week]').forEach((c) => c.addEventListener('change', () => {
