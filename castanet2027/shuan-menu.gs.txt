@@ -507,6 +507,7 @@ function makeWeeks(from, to, abOverride, bunkatsu, ttName) {
     ss.setActiveSheet(sh);
     ss.moveActiveSheet(ss.getNumSheets());
     if (hasExtraRows_(ss)) { addHomeworkRow_(sh); addExtraRows_(sh); }   // 原本に「音」「連」の行があれば、新しいタブにも
+    addClassBlocks_(sh, Object.keys(grids));   // 3クラスの学年は、3組の表を足す
     notes = notes.concat(fillWeek_(sh, w, grids, colorSource_(ss, w.ab), bunkatsu));
     existing.push({ name: w.name, monday: w.monday, ab: w.ab });   // 次の週のひな形は、いま作ったタブ
     made.push(w.name);
@@ -546,6 +547,7 @@ function writeTemplates_(ss, grids, list, ttName) {
       ss.getSheets().forEach(function (s) { if (s.getSheetId() !== myId && /^[AB]週/.test(norm_(s.getName())) && !isWeekName_(s.getName())) last = Math.max(last, s.getIndex()); });
       ss.moveActiveSheet(Math.min(last + 1, ss.getNumSheets()));
     }
+    addClassBlocks_(sh, Object.keys(grids));
     var vals = displayValues_(sh), shape = shapeOf_(vals);
     var same = !made && Object.keys(want).every(function (c) {   // もう同じ時間割なら、さわらない
       var cl = shape.classes[c];
@@ -571,6 +573,39 @@ function writeTemplates_(ss, grids, list, ttName) {
   });
   return notes;
 }
+
+/** 時間割にある組（3組・4組…）の表がタブになければ、いちばん右の組の表を右にコピーして足す（原本は2組まで。12/8）。足した組の名前を返す。
+ *  教科・宿題などの中身は空にする。下の集計の式（$H$1:$M$24 など）は、足した組の列に直す */
+function addClassBlocks_(sh, names) {
+  var added = [];
+  names.slice().sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); }).forEach(function (cname) {
+    var shape = shapeOf_(displayValues_(sh)), have = Object.keys(shape.classes);
+    if (!have.length || shape.classes[cname]) return;
+    var src = have.map(function (c) { return shape.classes[c]; }).sort(function (a, b) { return b.labelCol - a.labelCol; })[0];
+    var from = src.labelCol, width = src.dayCols['金'] - from + 1, rows = sh.getLastRow();
+    var to = from + width + 1, end = to + width - 1;   // 1列あけて右
+    var lack = end - sh.getMaxColumns();
+    if (lack > 0) sh.insertColumnsAfter(sh.getMaxColumns(), lack);
+    // 右に先生のメモなどがあれば、消さないように列を足してから
+    var used = sh.getRange(1, from + width, rows, width + 1).getDisplayValues().some(function (row) { return row.some(function (v) { return v !== ''; }); });
+    if (used) sh.insertColumnsAfter(from + width - 1, width + 1);
+    sh.getRange(1, from, rows, width).copyTo(sh.getRange(1, to, rows, width));
+    for (var k = 0; k < width; k++) sh.setColumnWidth(to + k, sh.getColumnWidth(from + k));
+    sh.getRange(src.headRow, to).setValue(cname);
+    if (src.firstRow && src.lastRow >= src.firstRow) sh.getRange(src.firstRow, to + 1, src.lastRow - src.firstRow + 1, width - 1).clearContent();
+    sh.getRange(1, to, rows, width).getFormulas().forEach(function (row, i) {
+      row.forEach(function (fx, j) {
+        var nw = fx.replace(/\$([A-Z]{1,2})(?=\$?\d)/g, function (m, col) { return '$' + colName_(colNo_(col) + to - from); });
+        if (nw !== fx) sh.getRange(i + 1, to + j).setFormula(nw);
+      });
+    });
+    SpreadsheetApp.flush();
+    added.push(cname);
+  });
+  return added;
+}
+function colNo_(s) { return s.split('').reduce(function (n, ch) { return n * 26 + ch.charCodeAt(0) - 64; }, 0); }
+function colName_(n) { var s = ''; while (n > 0) { s = String.fromCharCode(65 + (n - 1) % 26) + s; n = Math.floor((n - 1) / 26); } return s; }
 
 /** 名前でタブをさがす。「Ａ週 （後期）」のような全角・空白の名前も同じとみる */
 function templateTab_(ss, name) {

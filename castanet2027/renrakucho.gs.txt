@@ -651,6 +651,35 @@ function renrakuShape_(vals) {
   return classes;
 }
 
+/** 週案に3組・4組があって連絡帳のタブになければ、いちばん右の組の列を右にコピーして足す（原本は2組まで。12/8）。足した数を返す。
+ *  1組だけにして使っている連絡帳には足さない。1つのタブで1つの組につき1回だけ（先生が列を消したら、もう足さない） */
+function addClassBlocks_(sh, data, memo) {
+  var n = 0;
+  Object.keys((data && data.classes) || {}).sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); }).forEach(function (cname) {
+    if (parseInt(cname, 10) < 3 || memo[cname + '|足']) return;
+    var vals = sh.getDataRange().getDisplayValues(), ks = renrakuShape_(vals);
+    if (ks.some(function (k) { return k.cname === cname; })) return;
+    if (ks.length < 2) return;
+    var src = ks.sort(function (a, b) { return b.col - a.col; })[0], W = 5, to = src.col + W + 1, rows = vals.length;   // 1列あけて右
+    var lack = to + W - 1 - sh.getMaxColumns();
+    if (lack > 0) sh.insertColumnsAfter(sh.getMaxColumns(), lack);
+    // 右に先生のメモなどがあれば、消さないように列を足してから
+    var used = sh.getRange(1, src.col + W, rows, W + 1).getDisplayValues().some(function (row) { return row.some(function (v) { return v !== ''; }); });
+    if (used) sh.insertColumnsAfter(src.col + W - 1, W + 1);
+    sh.getRange(1, src.col, rows, W).copyTo(sh.getRange(1, to, rows, W));
+    for (var i = 0; i < W; i++) sh.setColumnWidth(to + i, sh.getColumnWidth(src.col + i));
+    sh.getRange(1, to).setNumberFormat('@').setValue(String(at_(vals, src.col, 1)).replace(/([ー－\-−‐]\s*)[1-9１-９]/, '$1' + parseInt(cname, 10)));   // 「3－2」→「3－3」（日付にならないように文字で）
+    // 中身はとなりの組のものなので空に（日付・曜日・項目名・休みの日はそのまま）
+    Object.keys(src.days).forEach(function (d) {
+      src.days[d].all.forEach(function (r) { if (String(at_(vals, src.textCol, r) || '') !== '') sh.getRange(r, to + 4).setValue(''); });
+      if (memo[src.cname + '|' + d + '|休'] !== undefined) memo[cname + '|' + d + '|休'] = memo[src.cname + '|' + d + '|休'];
+    });
+    memo[cname + '|足'] = 1;
+    n++;
+  });
+  return n;
+}
+
 /** 1つの週のタブを週案に合わせる。書き直したマスの数を返す */
 function syncSheet_(sh, mon, ctx, force) {
   var props = PropertiesService.getDocumentProperties();
@@ -658,6 +687,7 @@ function syncSheet_(sh, mon, ctx, force) {
   var memo = JSON.parse(props.getProperty(key) || '{}');   // 前に自動で書いた文（手直ししたか見分けるため）
   var cells = 0, today = todayIso_();
   cells += fixHead_(sh);   // いちばん上の行を学年に
+  cells += addClassBlocks_(sh, weekData_(ctx, mon), memo);   // 3クラスの学年は3組の列を足す
   cells += syncHolidays_(sh, mon, ctx, memo, today);
   cells += syncExtraRows_(sh, mon, ctx, memo, today, force);
   var vals = sh.getDataRange().getDisplayValues();
@@ -830,8 +860,9 @@ function createWeekTab_(ss, mon, data) {
   ss.setActiveSheet(sh);
   ss.moveActiveSheet(pos ? pos + 1 : ss.getNumSheets());
   fixHead_(sh);   // いちばん上の行を学年に
-  var vals = sh.getDataRange().getDisplayValues();
   var memo = {};
+  addClassBlocks_(sh, data, memo);   // 3クラスの学年は3組の列を足す
+  var vals = sh.getDataRange().getDisplayValues();
   renrakuShape_(vals).forEach(function (k) {
     if (data && data.ab) sh.getRange(1, k.wdCol).setValue(data.ab + '週');
     var days = data && data.classes[k.cname];

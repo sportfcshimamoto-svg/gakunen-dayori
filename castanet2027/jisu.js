@@ -15,7 +15,7 @@ const st = {
   shuanBook: null, pasted: null, shuanAt: '', weeks: [], skipped: [],
   jisuBook: null, jisuName: '', cands: [], target: '', className: '',
   picked: new Set(), loading: false,
-  copyT: null, copied: false,   // コピーで入れるときの「時数表の形」（ファイルを読まずに、ふつうの授業時数算出シートの形を使う）
+  copyT: null, copied: new Set(),   // コピーで入れるときの「時数表の形」（ファイルを読まずに、ふつうの授業時数算出シートの形を使う）
 };
 // 入れ方：'copy' = コピーして時数表に貼る（学校のパソコンはファイルを選べないので、こちらがふつう）／'file' = Excelファイルを選ぶ
 const mode = () => 'copy';   // 学校のパソコンはExcelファイルを選べないので、コピーして貼る形だけにした（ファイルの形のコードは残してある）
@@ -69,7 +69,7 @@ function loadPaste(text) {
   const weeks = parsePaste(text);
   if (!weeks) { toast('週案の中身ではないようです。週案のメニュー「週案」→「時数のページに移す」→「コピー」を押してから、貼ってください', 8000); return; }
   loadNo++;   // リンクの読み込みが途中なら、そちらは使わない
-  st.pasted = weeks; st.shuanBook = null; st.loading = false; st.copied = false; st.shuanAt = nowText();
+  st.pasted = weeks; st.shuanBook = null; st.loading = false; st.copied = new Set(); st.shuanAt = nowText();
   saved.paste = true; save();   // 次に開いたとき、前のリンクの週案を自動で読まない
   reparse(); render();
   toast(`週案を読み込みました（${weeks.length}週分）`);
@@ -88,7 +88,7 @@ async function loadShuan(url) {
     if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('not xlsx');
     const book = await openBook(bytes);
     if (no !== loadNo) return;
-    st.shuanBook = book; st.pasted = null; st.copied = false;
+    st.shuanBook = book; st.pasted = null; st.copied = new Set();
     st.shuanAt = nowText();
     saved.sheetUrl = String(url).trim(); saved.paste = false; save();
     reparse();
@@ -135,12 +135,13 @@ function reparse() {
 }
 
 // ---------- 予定づくり ----------
-function plans() {
+const classNames = () => [...new Set(st.weeks.flatMap((w) => Object.keys(w.classes)))].sort();
+function plans(cls = st.className) {
   const t = targetOf();
-  if (!t || !st.weeks.length || !st.className) return [];
-  return st.weeks.filter((w) => st.picked.has(w.monday) && t.info.weeks.has(w.monday)).map((w) => {
+  if (!t || !st.weeks.length || !cls) return [];
+  return st.weeks.filter((w) => w.classes[cls] && st.picked.has(w.monday) && t.info.weeks.has(w.monday)).map((w) => {
     const { row, label } = t.info.weeks.get(w.monday);
-    return { week: w, row, label, cells: planWeek(w, st.className, t.info, row, t.sheet, saved.custom) };
+    return { week: w, row, label, cells: planWeek(w, cls, t.info, row, t.sheet, saved.custom) };
   });
 }
 
@@ -190,8 +191,9 @@ function blankSpans(blanks) {
   return out.map(([a, b]) => (a === b ? `${md(a)}の週` : `${md(a)}〜${md(b)}の週`));
 }
 
-async function copyAll() {
-  const ps = plans();
+// 時数表（Excel）は組ごとに別なので、組ごとにコピーする（12/8）
+async function copyAll(cls) {
+  const ps = plans(cls);
   if (!ps.length) return;
   if (ps.some((p) => p.cells.some((c) => c.status === 'unknown'))) { toast('赤いマスがまだ残っています。下の表で教科を選んでください'); return; }
   const { lines, first } = copyBlock(ps);
@@ -204,8 +206,8 @@ async function copyAll() {
     try { ok = document.execCommand('copy'); } catch { ok = false; }
     ta.remove();
   }
-  st.copied = ok;
-  toast(ok ? `コピーしました。Excelで「${md(first)}の週」の行の、月曜日「モジュール」のマスをクリックして、Ctrl + V で貼ってください` : 'コピーできませんでした。もう一度ボタンを押してください', ok ? 12000 : 6000);
+  if (ok) st.copied.add(cls); else st.copied.delete(cls);
+  toast(ok ? `${cls}をコピーしました。${cls}の時数表（Excel）で「${md(first)}の週」の行の、月曜日「モジュール」のマスをクリックして、Ctrl + V で貼ってください` : 'コピーできませんでした。もう一度ボタンを押してください', ok ? 12000 : 6000);
   render();
 }
 
@@ -213,7 +215,8 @@ async function copyAll() {
 function render() {
   const t = targetOf();
   const ready1 = !!(st.shuanBook || st.pasted), ready2 = !!t;
-  const classes = [...new Set(st.weeks.flatMap((w) => Object.keys(w.classes)))];
+  const classes = classNames();
+  const radios = `<div class="row">${mode() === 'copy' ? '見る組' : '組'}：${classes.map((c) => `<label><input type="radio" name="cls" value="${esc(c)}" ${c === st.className ? 'checked' : ''}> ${esc(c)}</label>`).join(' ')}</div>`;
   const ps = ready1 && ready2 ? plans() : [];
   const unknown = ps.reduce((n, p) => n + p.cells.filter((c) => c.status === 'unknown').length, 0);
   const total = ps.reduce((n, p) => n + p.cells.length, 0);
@@ -236,9 +239,9 @@ function render() {
   </section>
 
   <section class="step ${ready1 && ready2 ? '' : 'off'}">
-    <h2><span class="num">2</span>組と週を選ぶ</h2>
+    <h2><span class="num">2</span>${mode() === 'copy' ? '週を選ぶ' : '組と週を選ぶ'}</h2>
     ${ready1 && ready2 ? `
-    <div class="row">組：${classes.map((c) => `<label><input type="radio" name="cls" value="${esc(c)}" ${c === st.className ? 'checked' : ''}> ${esc(c)}</label>`).join(' ')}</div>
+    ${mode() === 'copy' ? '' : radios}
     <div class="row" style="margin:8px 0"><button id="all">すべて選ぶ</button><button id="none">すべて外す</button></div>
     ${mode() === 'copy' ? `<table class="weeks"><tr><th></th><th>週案のタブ</th><th>週</th><th>A/B</th></tr>
     ${st.weeks.map((w) => `<tr><td><input type="checkbox" data-week="${w.monday}" ${st.picked.has(w.monday) ? 'checked' : ''}></td>
@@ -256,14 +259,15 @@ function render() {
     </table>`}` : `<p class="help">${mode() === 'copy' ? '1で週案を読み込むと選べます。' : '1と2が終わると選べます。'}</p>`}
   </section>
 
-  <section class="step ${ps.length ? '' : 'off'}">
+  <section class="step ${ps.length ? '' : 'off'}" id="check">
     <h2><span class="num">3</span>入る文字を確かめる</h2>
+    ${ready1 && ready2 && mode() === 'copy' && classes.length > 1 ? radios : ''}
     ${ps.length ? `
     <p class="help">大きい字が時数表に入る文字、小さい字が週案に書いてあることばです。「→」があるときは変更後（右側）を使います。</p>
     <p class="legend">${mode() === 'file' ? '<span style="background:var(--new)">いまの時数表と変わる</span>' : ''}<span style="background:var(--warn)">A週/B週で決めた（念のため確認）</span><span style="background:var(--bad)">教科が分からない（選んでください）</span></p>
     ${ps.map(gridHtml).join('')}` : '<p class="help">2で週を選ぶと、ここに出ます。</p>'}
   </section>
-  ${ps.length && mode() === 'copy' ? copyHtml(ps) : ''}
+  ${ready1 && ready2 && mode() === 'copy' ? copyHtml(classes) : ''}
   ${ps.length && mode() === 'file' ? `<div class="final">
     <button id="apply" class="primary" ${unknown ? 'disabled' : ''}>Excelに反映して保存</button>
     <span>${ps.length}週・${total}マス。${unknown ? `<span class="ng">赤いマスがあと${unknown}こあります</span>` : '新しいファイルとして保存します（元のファイルは変えません）。'}</span>
@@ -282,44 +286,50 @@ function gridHtml(p) {
     return `<td class="${cls}" title="${esc(title)}"><span class="code">${esc(c.code) || '&nbsp;'}</span><span class="raw">${esc(c.raw)}</span></td>`;
   };
   const rows = SLOTS.map((s) => `<tr><th>${s === '朝' ? '朝学<br><small>(モジュール)</small>' : s + '校時'}</th>${DAYS.map((d) => cell(p.cells.find((c) => c.day === d && c.slot === s))).join('')}</tr>`).join('');
-  return `<div class="week"><h3>${esc(p.label)}（${md(p.week.monday)}〜・${p.week.ab ? p.week.ab + '週' : 'A/Bなし'}・週案のタブ「${esc(p.week.name)}」）</h3>
+  return `<div class="week"><h3>${esc(st.className)}　${esc(p.label)}（${md(p.week.monday)}〜・${p.week.ab ? p.week.ab + '週' : 'A/Bなし'}・週案のタブ「${esc(p.week.name)}」）</h3>
     <table class="grid"><tr><th></th>${DAYS.map((d) => `<th>${d}</th>`).join('')}</tr>${rows}</table></div>`;
 }
 
-function copyBtn(unknown) {
-  return unknown ? `<span class="ng">赤いマスがあと${unknown}こ（上の3で教科を選んでください）</span>`
-    : `<button class="primary big" data-copyall>${st.copied ? 'もう一度コピー' : '時数表用にコピー'}</button>${st.copied ? ' <span class="ok">✓ コピーしました</span>' : ''}`;
-}
-function copyHtml(ps) {
-  const unknown = ps.reduce((n, p) => n + p.cells.filter((c) => c.status === 'unknown').length, 0);
-  const { lines, blanks, first, last } = copyBlock(ps);
-  const spans = blankSpans(blanks);
+function copyHtml(classes) {
+  const list = classes.map((c) => ({ c, ps: plans(c) })).filter((x) => x.ps.length);
+  if (!list.length) return '';
+  const rows = list.map(({ c, ps }) => {
+    const unknown = ps.reduce((n, p) => n + p.cells.filter((x) => x.status === 'unknown').length, 0);
+    const { lines, blanks, first, last } = copyBlock(ps);
+    const spans = blankSpans(blanks);
+    return `<div class="row" style="margin-top:12px">${unknown
+      ? `<b>${esc(c)}</b> <span class="ng">赤いマスがあと${unknown}こ</span> <button data-look="${esc(c)}">${esc(c)}の表を見て、教科を選ぶ</button>`
+      : `<button class="primary big" data-copyall="${esc(c)}">${esc(c)}をコピー</button> ${st.copied.has(c) ? `<span class="ok">✓ コピーしました → ${esc(c)}の時数表に貼る</span>` : `<span>→ ${esc(c)}の時数表に貼る</span>`}`}</div>
+    <p class="help"><b>${md(first)}の週の行</b>に貼ります。${lines.length}行（${md(last)}の週まで）が1回で入ります。${spans.length ? `週案にない週（${spans.map(esc).join('・')}）は、空のまま貼ります。夏休み・冬休みの行はもともと空なので、そのままで大丈夫です。` : ''}</p>`;
+  }).join('');
   return `<section class="step">
-    <h2><span class="num">4</span>コピーして、時数表に貼る</h2>
+    <h2><span class="num">4</span>組ごとにコピーして、その組の時数表に貼る</h2>
     <ol class="help copyhow">
-      <li>学校の授業時数算出シート（Excel）を開き、書きこむタブ（「実施計画」）を出しておきます。</li>
-      <li>下の「時数表用にコピー」を押します。</li>
-      <li>Excelで、<b>${md(first)}の週の行</b>（左の小さなカレンダーの日付で見つけます）の、<b>月曜日の「モジュール」のマス</b>（ふつうはL列）をクリックして、<b>Ctrl + V</b> で貼ります。これで ${md(last)}の週まで、1回で全部入ります。</li>
+      <li>貼る組の授業時数算出シート（Excel）を開き、書きこむタブ（「実施計画」）を出しておきます。</li>
+      <li>下の、その組の「コピー」を押します。</li>
+      <li>Excelで、ボタンの下に書いてある週の行（左の小さなカレンダーの日付で見つけます）の、<b>月曜日の「モジュール」のマス</b>（ふつうはL列）をクリックして、<b>Ctrl + V</b> で貼ります。</li>
+      ${list.length > 1 ? '<li>ほかの組も入れるときは、次の組の「コピー」を押して、その組のExcelに貼ります。</li>' : ''}
     </ol>
-    <div class="row">${copyBtn(unknown)}</div>
-    <p class="help">${lines.length}行（${md(first)}の週 〜 ${md(last)}の週）。${spans.length ? `週案にない週（${spans.map(esc).join('・')}）は、空のまま貼ります。夏休み・冬休みの行はもともと空なので、そのままで大丈夫です。` : ''}</p>
-    <p class="help">貼ったあと、Excelで月曜日の朝学や1校時の文字が、上の表と同じになっているか見てください。まちがえたときは、Excelで Ctrl + Z を押すと元にもどります。</p>
+    ${rows}
+    <p class="help">貼ったあと、Excelで月曜日の朝学や1校時の文字が、上の表（その組）と同じになっているか見てください。まちがえたときは、Excelで Ctrl + Z を押すと元にもどります。</p>
   </section>`;
 }
 
 function bind() {
-  document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => { saved.mode = r.value; save(); st.copied = false; reparse(); render(); }));
-  document.querySelectorAll('button[data-copyall]').forEach((b) => b.addEventListener('click', copyAll));
+  document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => { saved.mode = r.value; save(); st.copied = new Set(); reparse(); render(); }));
+  document.querySelectorAll('button[data-copyall]').forEach((b) => b.addEventListener('click', () => copyAll(b.dataset.copyall)));
+  document.querySelectorAll('button[data-look]').forEach((b) => b.addEventListener('click', () => { st.className = b.dataset.look; render(); $('#check').scrollIntoView(); }));
   $('#paste')?.addEventListener('input', (e) => { const v = e.target.value; e.target.value = ''; if (v.trim()) loadPaste(v); });
   $('#load')?.addEventListener('click', () => loadShuan($('#url').value));
   $('#url')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadShuan($('#url').value); });
   $('#file')?.addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadJisu(f); });
   $('#target')?.addEventListener('change', (e) => { st.target = e.target.value; saved.target = st.target; save(); reparse(); render(); });
   document.querySelectorAll('input[name=cls]').forEach((r) => r.addEventListener('change', () => { st.className = r.value; saved.className = r.value; save(); render(); }));
-  $('#all')?.addEventListener('click', () => { const t = targetOf(); st.picked = new Set(st.weeks.filter((w) => t.info.weeks.has(w.monday)).map((w) => w.monday)); render(); });
-  $('#none')?.addEventListener('click', () => { st.picked = new Set(); render(); });
+  $('#all')?.addEventListener('click', () => { const t = targetOf(); st.picked = new Set(st.weeks.filter((w) => t.info.weeks.has(w.monday)).map((w) => w.monday)); st.copied = new Set(); render(); });
+  $('#none')?.addEventListener('click', () => { st.picked = new Set(); st.copied = new Set(); render(); });
   document.querySelectorAll('input[data-week]').forEach((c) => c.addEventListener('change', () => {
     if (c.checked) st.picked.add(c.dataset.week); else st.picked.delete(c.dataset.week);
+    st.copied = new Set();
     render();
   }));
   // 分からなかったことばを選ぶと、次からも同じように読む（このパソコンに覚える）
