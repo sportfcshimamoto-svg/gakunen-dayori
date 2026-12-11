@@ -553,7 +553,7 @@ function folderCard() {
     <div class="adder" style="margin:6px 0 0">${folderHandle
       ? `<button id="btn-folder-load">写真を読み込む</button><button id="btn-folder-pick" class="small">フォルダを選び直す</button><span class="help" style="margin:0">読み込むフォルダ：「${esc(folderHandle.name)}」</span>`
       : '<button id="btn-folder-pick">フォルダを選ぶ（最初の1回）</button>'}</div>
-    <p class="help" style="margin:6px 0 0">デスクトップなどに「学年だより写真」フォルダを作り、その中に<b>行事の名前のフォルダ</b>（例：「林間」「音楽会」）を作って写真を入れます。先に下で記事を作り、見出しにその名前を入れておくと（例：「林間学校にいってきました」）、ボタンでその記事に写真が入ります。「春の遠足」「秋の遠足」のように1つの記事に合うフォルダが2つあるときは、写真の新しいほうを使います。合う記事がないフォルダは読みません。一度読み込んだ写真は、二度は入りません。</p></div>`;
+    <p class="help" style="margin:6px 0 0">デスクトップなどに「学年だより」フォルダを作り、その中に「学年だより写真」フォルダ、さらにその中に<b>行事の名前のフォルダ</b>（例：「林間」「音楽会」）を作って写真を入れます。フォルダを選ぶときは「学年だより」を選べば、中の「学年だより写真」を読みます。先に下で記事を作り、見出しにその名前を入れておくと（例：「林間学校にいってきました」）、ボタンでその記事に写真が入ります。「春の遠足」「秋の遠足」のように1つの記事に合うフォルダが2つあるときは、写真の新しいほうを使います。合う記事がないフォルダは読みません。一度読み込んだ写真は、二度は入りません。</p></div>`;
 }
 async function pickFolder() {
   if (!window.showDirectoryPicker) { toast('このブラウザでは、フォルダを選ぶ機能が使えません（Edge か Chrome で開いてください）。'); return; }
@@ -703,7 +703,7 @@ function illustCard() {
       return `<div class="ill-thumb"><span class="thumb-num">${k + 1}</span><img class="gray" src="${meta.url}" alt="${esc(meta.name)}" title="${esc(meta.name)}"><span class="ill-where">${esc(whereIs(id))}</span>
         <button class="small ill-x" data-ill-del="season" data-id="${id}" data-m="${m}" title="この絵を消す">×</button></div>`; }).join('')
       || '<span class="help" style="margin:0">まだ読み込んでいません（最初から入っている小さい絵を使います）</span>'}</div>
-    <p class="help" style="margin:6px 0 0">デスクトップなどに「学年だよりイラスト」フォルダを作り、その中に「${m}月」フォルダを作って絵を入れます。ボタンを押すと、2ページ目の空いているところ（見出しの横・記事の終わり・下の空き）に、ふつうの大きさで自動で入ります。絵をタッチすると消えます（まちがえたときは、もう一度「イラストを読み込む」）。絵はこのブラウザの中だけに保存し、毎年${m}月に使います。Wordでは白黒になります。</p></div>`;
+    <p class="help" style="margin:6px 0 0">デスクトップなどに「学年だより」フォルダを作り、その中に「学年だよりイラスト」フォルダ、さらにその中に「${m}月」フォルダを作って絵を入れます。フォルダを選ぶときは「学年だより」を選べば、中の「学年だよりイラスト」を読みます。ボタンを押すと、2ページ目の空いているところ（見出しの横・記事の終わり・下の空き）に、ふつうの大きさで自動で入ります。絵をタッチすると消えます（まちがえたときは、もう一度「イラストを読み込む」）。絵はこのブラウザの中だけに保存し、毎年${m}月に使います。Wordでは白黒になります。</p></div>`;
 }
 async function pickIllustFolder() {
   if (!window.showDirectoryPicker) { toast('このブラウザでは、フォルダを選ぶ機能が使えません（Edge か Chrome で開いてください）。'); return; }
