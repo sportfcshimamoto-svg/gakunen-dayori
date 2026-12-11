@@ -563,6 +563,19 @@ async function pickFolder() {
   folderHandle = h; await folderPut(h); renderPanel();
   await loadFromFolder();
 }
+// 「学年だより」＞「学年だより写真」のように、写真のフォルダを入れた親のフォルダを選んだときも読めるように、
+// 中に「写真」という名前のフォルダがあれば、その中を読む（2段まで）
+async function photoRootOf(root) {
+  let dir = root;
+  for (let k = 0; k < 2; k++) {
+    if (/写真/.test(normName(dir.name))) break;
+    let next = null;
+    for await (const h of dir.values()) if (h.kind === 'directory' && /写真/.test(normName(h.name))) { next = h; break; }
+    if (!next) break;
+    dir = next;
+  }
+  return dir;
+}
 async function loadFromFolder() {
   const root = folderHandle; if (!root) return;
   const d = state.data;
@@ -572,9 +585,10 @@ async function loadFromFolder() {
     }
   } catch { /* 許可を聞けないブラウザでは、そのまま読んでみる */ }
   try {
+    const dir = await photoRootOf(root);
     const subs = []; let loose = 0;
-    for await (const h of root.values()) {
-      if (h.kind === 'directory') subs.push(h); else if (isPhotoName(h.name)) loose++;
+    for await (const h of dir.values()) {
+      if (h.kind === 'directory') { if (!/イラスト/.test(normName(h.name))) subs.push(h); } else if (isPhotoName(h.name)) loose++;
     }
     subs.sort((a, b) => a.name.localeCompare(b.name, 'ja', { numeric: true }));
     toast('写真を読み込んでいます…');
@@ -618,7 +632,7 @@ async function loadFromFolder() {
     if (unmatched.length) msg.push(`${unmatched.join('')}は、合う見出しの記事がないので読んでいません（入れたいときは、見出しにフォルダの名前を入れてください）`);
     if (older.length) msg.push(`${older.map((c) => `「${c.sub.name}」`).join('')}は、同じ記事に合うフォルダのうち写真が古いほうなので読んでいません`);
     if (skipped) msg.push(`前に読み込んだ写真${skipped}枚は入れていません`);
-    if (loose) msg.push(`「${root.name}」フォルダに直接ある写真${loose}枚は、どの記事か分からないので入れていません（行事の名前のフォルダに入れてください）`);
+    if (loose) msg.push(`「${dir.name}」フォルダに直接ある写真${loose}枚は、どの記事か分からないので入れていません（行事の名前のフォルダに入れてください）`);
     toast(msg.join('。') + '。');
   } catch (e) {
     toast(`フォルダを読めませんでした（${e && e.name || e}）。学校のパソコンの設定で止められているかもしれません。`);
@@ -711,6 +725,12 @@ async function loadIllustFolder() {
     // 選んだフォルダが「12月」フォルダそのものなら、それを使う。ちがえば、その中の「12月」フォルダを探す
     let dir = monthOfFolder(root.name) === m ? root : null;
     if (!dir) for await (const h of root.values()) if (h.kind === 'directory' && monthOfFolder(h.name) === m) { dir = h; break; }
+    // 「学年だより」＞「学年だよりイラスト」＞「12月」のように、親のフォルダを選んだときは、「イラスト」の中を探す
+    if (!dir) for await (const h of root.values()) {
+      if (h.kind !== 'directory' || !/イラスト/.test(normName(h.name))) continue;
+      for await (const g of h.values()) if (g.kind === 'directory' && monthOfFolder(g.name) === m) { dir = g; break; }
+      if (dir) break;
+    }
     if (!dir) { toast(`「${root.name}」フォルダの中に「${m}月」のフォルダが見つかりませんでした。`); return; }
     const files = [];
     for await (const h of dir.values()) if (h.kind === 'file' && /\.(jpe?g|png)$/i.test(h.name)) files.push(await h.getFile());
