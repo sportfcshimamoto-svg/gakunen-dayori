@@ -113,7 +113,7 @@ try {
   }
 } catch { /* 切りかえられなくても、学年だよりはそのまま使える */ }
 
-await import('../app.js');
+await import('../app.js?v=20261212');
 
 const linked = !!read('castanet:school')?.id;
 const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };   // 同じなら書かない（見はりがくり返さないように）
